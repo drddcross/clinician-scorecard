@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { SyncAllReportsButton } from "@/components/ReportSyncButton";
 
 export const Sidebar = () => {
   const {
@@ -158,6 +159,15 @@ export const Sidebar = () => {
           );
         })}
       </nav>
+
+      {/* Quick action: re-sync all reports to SharePoint (Attendance Reports tab only) */}
+      {isAdmin &&
+        location.pathname === "/admin" &&
+        location.search.includes("tab=reports") && (
+          <div className="px-4 pb-2">
+            <SyncAllReportsButton />
+          </div>
+        )}
 
       {/* Admin-only secondary links */}
       {isAdmin && (

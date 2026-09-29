@@ -11,7 +11,6 @@ import {
 } from "react-router-dom";
 import { useUser } from "@/lib/userContext";
 import { Sidebar } from "@/components/Sidebar";
-import { AdminTabsBar } from "@/components/AdminTabsBar";
 
 import Login from "./pages/Login";
 import ClinicianDashboard from "./pages/ClinicianDashboard";
@@ -144,10 +143,7 @@ const AppRoutes = () => {
         element={
           <ProtectedRoute allowedRoles={["Admin"]}>
             <Layout>
-              <div className="flex flex-col gap-6">
-                <AdminTabsBar />
-                <AdminDashboard />
-              </div>
+              <AdminDashboard />
             </Layout>
           </ProtectedRoute>
         }

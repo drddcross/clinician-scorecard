@@ -105,8 +105,7 @@ export function ReportSyncButton({
  * clinicians from the async loaders (force-refreshed), pushes everything to
  * SharePoint, then invalidates caches so the page picks up the new state.
  *
- * Lives in the AdminTabsBar (Attendance Reports tab) so it's always visible
- * without needing props from the large AdminDashboard file. This is the
+ * Shown in the sidebar when the Attendance Reports tab is active. This is the
  * "make my copy the master" recovery action when other admins can't see
  * reports that look synced on your machine.
  */
