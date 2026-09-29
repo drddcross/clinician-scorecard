@@ -31,11 +31,17 @@ const normalizeName = (name: string) =>
  * Push every local_ (unsynced) report in `imports` up to SharePoint.
  * Reports already on SharePoint (real id) are skipped. Uses the same
  * recalc + sync flow as a single upload so logs stay consistent.
+ *
+ * Also accepts an optional `forceAll` flag: when true, EVERY report is
+ * re-pushed to SharePoint (even ones that already have a real id). This is
+ * the "make my copy the master" recovery action when other admins can't see
+ * reports that look synced on your machine.
  */
 export async function pushAllReports(
   imports: ImportedDocument[],
   logs: MonthlyVisitLog[],
   clinicians: ClinicianProfile[],
+  forceAll = false,
 ): Promise<PushAllResult> {
   const errors: string[] = [];
   let workingLogs = [...logs];
@@ -43,8 +49,24 @@ export async function pushAllReports(
   let pushed = 0;
   let skipped = 0;
 
+  // Ensure the SharePoint lists + Data columns exist BEFORE we try to write.
+  // If the list or column is missing, every saveImportAsync call would throw
+  // and the reports would stay local_ forever — other admins see nothing.
+  try {
+    const { ensureAllDataColumns, ensureListExists } =
+      await import("@/lib/sharepoint");
+    await ensureListExists("ImportedReports");
+    await ensureListExists("MonthlyLogs");
+    await ensureAllDataColumns();
+  } catch (e: any) {
+    console.error("[pushAllReports] Could not ensure SP lists/columns", e);
+    errors.push(
+      `SharePoint setup failed: ${e?.message || e}. Check the ImportedReports & MonthlyLogs lists have a "Data" column.`,
+    );
+  }
+
   const unsynced = imports.filter(
-    (d) => d.id?.startsWith("local_") || (d as any).syncFailed,
+    (d) => forceAll || d.id?.startsWith("local_") || (d as any).syncFailed,
   );
 
   if (unsynced.length === 0) {
@@ -101,6 +123,11 @@ export async function pushAllReports(
             }
           }
         }
+      } else if (forceAll) {
+        // forceAll: the report already had a real id, so saveImportAsync did
+        // an UPDATE (returns the same id). Still count it as pushed so the
+        // admin knows the data was re-written to SharePoint.
+        pushed++;
       } else {
         // Save returned same id or nothing — treat as already synced.
         skipped++;
