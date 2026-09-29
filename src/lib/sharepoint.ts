@@ -117,8 +117,90 @@ async function getAllLists(): Promise<any[]> {
   return allListsPromise;
 }
 
+// Lists this app owns and manages. If any is missing in SharePoint we
+// auto-create it (with a "Data" JSON column) so admins never hand-create lists
+// and uploads / time-off requests always sync for every user.
+const KNOWN_LISTS = [
+  "GlobalSettings",
+  "Clinicians",
+  "MonthlyLogs",
+  "ImportedReports",
+  "AuditLog",
+  "TimeOffRequests",
+];
+
+// Dedupe concurrent list-creation attempts so two parallel callers don't
+// both POST the same list (which 409s on the second one).
+const ensureListPromises = new Map<string, Promise<void>>();
+
+// Create a SharePoint list if it doesn't exist yet (with a Data column included
+// in the same call). No-op if the list is already present. Safe to call often.
+export async function ensureListExists(listName: string): Promise<void> {
+  const existing = ensureListPromises.get(listName);
+  if (existing) return existing;
+  const promise = (async () => {
+    const lowerName = listName.toLowerCase();
+    const lists = await getAllLists();
+    const exists = lists.some(
+      (l: any) =>
+        (l.displayName && l.displayName.toLowerCase() === lowerName) ||
+        (l.name && l.name.toLowerCase() === lowerName),
+    );
+    if (exists) return;
+    try {
+      const siteId = await getSiteId();
+      console.log(`[ensureListExists] Creating missing list "${listName}"`);
+      await fetchWithGraph(`/sites/${siteId}/lists`, {
+        method: "POST",
+        body: JSON.stringify({
+          displayName: listName,
+          list: { template: "genericList" },
+          columns: [
+            {
+              name: "Data",
+              displayName: "Data",
+              text: { allowMultipleLines: true, maxLength: 1000000 },
+            },
+          ],
+        }),
+      });
+    } catch (e: any) {
+      // A 409/name-collision means another caller (or a prior session) already
+      // created it — that's fine, not a real failure.
+      const msg = (e?.message || String(e)).toLowerCase();
+      if (
+        !msg.includes("already") &&
+        !msg.includes("conflict") &&
+        !msg.includes("409")
+      ) {
+        console.error(
+          `[ensureListExists] Failed to create list "${listName}":`,
+          e?.message || e,
+        );
+      }
+    }
+    // Bust caches so the next getListId/ensureDataColumn sees the new list.
+    allListsCache = null;
+    allListsPromise = null;
+    delete listIdsCache[listName];
+  })();
+  ensureListPromises.set(listName, promise);
+  try {
+    await promise;
+  } finally {
+    ensureListPromises.delete(listName);
+  }
+}
+
 export async function getListId(listName: string): Promise<string> {
   if (listIdsCache[listName]) return listIdsCache[listName];
+
+  // Self-provisioning: if one of our own lists is missing, create it now so the
+  // app keeps working without manual SharePoint setup.
+  if (KNOWN_LISTS.includes(listName)) {
+    await ensureListExists(listName);
+  }
+
   const lists = await getAllLists();
 
   const lowerName = listName.toLowerCase();
@@ -172,15 +254,6 @@ try {
 } catch {}
 
 let columnDetectionPromise: Promise<void> | null = null;
-
-const KNOWN_LISTS = [
-  "GlobalSettings",
-  "Clinicians",
-  "MonthlyLogs",
-  "ImportedReports",
-  "AuditLog",
-  "TimeOffRequests",
-];
 
 // Create a "Data" column (Multiple lines of text) on a list if it doesn't exist.
 // Returns the internal name of the column (created or existing).
