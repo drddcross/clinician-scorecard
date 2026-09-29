@@ -10,6 +10,7 @@ import {
   GlobalSettings,
 } from "@/lib/calculations";
 import { MOCK_PROFILE, MOCK_LOGS } from "@/lib/mockData";
+import { computeYearEndCarryover } from "@/lib/yearSettings";
 import { TimeOffAssistant } from "@/components/TimeOffAssistant";
 import {
   Card,
@@ -66,6 +67,12 @@ export default function DemoScorecard() {
   const logs: MonthlyVisitLog[] = MOCK_LOGS;
 
   const stats = getClinicianStats(profile, logs, currentDate, settings, null);
+  const carryover = computeYearEndCarryover(
+    profile,
+    logs,
+    settings,
+    currentDate.getFullYear(),
+  ).carryover_hours;
 
   const progressPercentage =
     stats.proratedReq > 0
@@ -486,6 +493,7 @@ export default function DemoScorecard() {
             weeks_off_already_planned: 0,
             annual_visit_target: stats.effectiveReq,
             pace_needed: stats.visitsPerWeekNeeded ?? 0,
+            carryover_hours: carryover,
             days_per_week_worked: (() => {
               const wd = profile.workingDays || {};
               const count = Object.values(wd).filter(Boolean).length;

@@ -14,6 +14,7 @@ export interface TimeOffContext {
   pace_needed: number; // from dashboard stats.visitsPerWeekNeeded — visits/week needed to hit target
   days_per_week_worked: number; // number of days the clinician works per week
   time_off_hours_taken: number; // total hours already taken off this year (computed from timeOffTaken entries)
+  carryover_hours?: number; // PTO balance carried over from the previous fiscal year (full-timers only)
 }
 
 export interface TimeOffRequestInput {
@@ -38,6 +39,7 @@ export interface TimeOffEvaluationResult {
   pace_impact_hours: number;
   time_off_hours_taken: number;
   hours_per_day_off: number;
+  carryover_hours: number;
   available_balance: number;
   balance_after: number;
 
@@ -117,9 +119,10 @@ export function evaluateTimeOffRequest(
   );
 
   // Step 4 — Blended Available Balance
-  // Balance = accrued PTO hours + pace impact − hours already taken off
+  // Balance = carryover from prior year + accrued PTO + pace impact − time off taken
+  const carryover = context.carryover_hours || 0;
   let available_balance = round1(
-    accrued_pto_hours + pace_impact_hours - time_off_hours_taken,
+    carryover + accrued_pto_hours + pace_impact_hours - time_off_hours_taken,
   );
   available_balance = Math.max(-40, Math.min(120, available_balance));
 
@@ -154,6 +157,7 @@ export function evaluateTimeOffRequest(
       pace_impact_hours,
       time_off_hours_taken,
       hours_per_day_off,
+      carryover_hours: carryover,
       available_balance,
       balance_after,
       decision: "DENIED",
@@ -231,6 +235,7 @@ export function evaluateTimeOffRequest(
     pace_impact_hours,
     time_off_hours_taken,
     hours_per_day_off,
+    carryover_hours: carryover,
     available_balance,
     balance_after,
     decision,
@@ -282,7 +287,13 @@ Time Requested: ${r.requested_hours.toFixed(1)} hrs (${weeksRequested} days)
 ─────────────────────────────────────────
 YOUR BLENDED PTO BALANCE
 ─────────────────────────────────────────
-Clinical hours accrued:      ${r.accrued_pto_hours.toFixed(1)} hrs
+${
+  r.carryover_hours !== 0
+    ? `Carried over from ${new Date().getFullYear() - 1}: ${r.carryover_hours.toFixed(1)} hrs
+
+`
+    : ""
+}Clinical hours accrued:      ${r.accrued_pto_hours.toFixed(1)} hrs
   (based on ${r.clinical_hours_ytd.toFixed(1)} clinical hours worked)
 
 Pace projection:             ${r.pace_impact_hours.toFixed(1)} hrs

@@ -18,6 +18,7 @@ import {
   CalendarCheck,
   Settings,
   Presentation,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -174,6 +175,20 @@ export const Sidebar = () => {
               className={`h-4 w-4 shrink-0 ${isActive("/mock") ? "text-primary-foreground" : "text-muted-foreground"}`}
             />
             <span>Demo Scorecard</span>
+          </Link>
+          <Link
+            to="/year-setup"
+            onClick={() => setMobileOpen(false)}
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
+              isActive("/year-setup")
+                ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
+            }`}
+          >
+            <Sparkles
+              className={`h-4 w-4 shrink-0 ${isActive("/year-setup") ? "text-primary-foreground" : "text-muted-foreground"}`}
+            />
+            <span>Year Transition</span>
           </Link>
           <Link
             to="/admin?tab=settings"

@@ -16,6 +16,7 @@ import Login from "./pages/Login";
 import ClinicianDashboard from "./pages/ClinicianDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import DemoScorecard from "./pages/DemoScorecard";
+import YearSetupPage from "./pages/YearSetupPage";
 import NotFound from "./pages/NotFound";
 
 const ProtectedRoute = ({
@@ -123,6 +124,16 @@ const AppRoutes = () => {
           <ProtectedRoute allowedRoles={["Admin"]}>
             <Layout>
               <DemoScorecard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/year-setup"
+        element={
+          <ProtectedRoute allowedRoles={["Admin"]}>
+            <Layout>
+              <YearSetupPage />
             </Layout>
           </ProtectedRoute>
         }
