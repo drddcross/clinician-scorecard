@@ -160,14 +160,12 @@ export const Sidebar = () => {
         })}
       </nav>
 
-      {/* Quick action: re-sync all reports to SharePoint (Attendance Reports tab only) */}
-      {isAdmin &&
-        location.pathname === "/admin" &&
-        location.search.includes("tab=reports") && (
-          <div className="px-4 pb-2">
-            <SyncAllReportsButton />
-          </div>
-        )}
+      {/* Quick action: re-sync all reports to SharePoint — always visible for admins */}
+      {isAdmin && (
+        <div className="px-4 pb-2">
+          <SyncAllReportsButton />
+        </div>
+      )}
 
       {/* Admin-only secondary links */}
       {isAdmin && (
