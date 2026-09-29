@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { AlertCircle, Copy, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 // Cache-bust: v17 — simplified SP data column detection
 
 const Login = () => {
@@ -39,7 +39,20 @@ const Login = () => {
 
   // If MSAL is handling a redirect or still starting up, show a loading state
   // to prevent the login form from flashing and causing a redirect loop.
-  if (inProgress !== "none") {
+  // BUT: if it's stuck for too long (e.g. a broken logout left inProgress
+  // hanging), show the sign-in button + a "stuck? reset" recovery option so
+  // the user isn't trapped on a spinner forever.
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (inProgress === "none") {
+      setStuck(false);
+      return;
+    }
+    const t = setTimeout(() => setStuck(true), 8000);
+    return () => clearTimeout(t);
+  }, [inProgress]);
+
+  if (inProgress !== "none" && !stuck) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
@@ -111,6 +124,40 @@ const Login = () => {
                   Open in New Tab
                 </Button>
               </div>
+            </Alert>
+          )}
+
+          {stuck && inProgress !== "none" && (
+            <Alert className="border-amber-500/40 bg-amber-500/10">
+              <div className="flex items-start">
+                <AlertCircle className="h-4 w-4 mt-0.5 mr-2 shrink-0 text-amber-600" />
+                <div>
+                  <AlertTitle className="text-amber-900 dark:text-amber-200">
+                    Sign-in seems stuck
+                  </AlertTitle>
+                  <AlertDescription className="text-sm mt-1 text-amber-900 dark:text-amber-200">
+                    A previous sign-out may have left the session in an
+                    incomplete state. Try signing in below, or reset the session
+                    cache.
+                  </AlertDescription>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2 w-full border-amber-500/40 hover:bg-amber-500/20 text-amber-900 dark:text-amber-200"
+                onClick={() => {
+                  // Clear stuck MSAL interaction state and reload cleanly.
+                  for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith("msal.")) localStorage.removeItem(k);
+                  }
+                  sessionStorage.clear();
+                  window.location.reload();
+                }}
+              >
+                Reset Session & Reload
+              </Button>
             </Alert>
           )}
 
