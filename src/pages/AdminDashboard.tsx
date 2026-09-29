@@ -37,8 +37,12 @@ import { saveAndSyncReport } from "@/lib/importSync";
 import { computeLatestReportEndDate as getLatestReportEndDate } from "@/lib/reportEndDate";
 import { DailyAvailabilityEditor } from "@/components/DailyAvailabilityEditor";
 import { ManualShortVisitsEditor } from "@/components/ManualShortVisitsEditor";
-import { ReportViewerDialog } from "@/components/ReportViewerDialog";
-import { computeReportDates, reportRangeLabel } from "@/lib/reportDateRange";
+import {
+  ReportViewerDialog,
+  ReportSyncButton,
+  computeReportDates,
+  reportRangeLabel,
+} from "@/components/ReportSyncBundle";
 import {
   Card,
   CardContent,
@@ -2459,13 +2463,24 @@ export default function AdminDashboard() {
                             >
                               <Eye className="h-4 w-4 mr-1" /> View
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setManagingDoc(doc)}
-                            >
-                              Manage & Sync
-                            </Button>
+                            {doc.id?.startsWith("local_") ||
+                            (doc as any).syncFailed ? (
+                              <ReportSyncButton
+                                doc={doc}
+                                imports={imports}
+                                logs={logs}
+                                clinicians={clinicians}
+                                onSynced={(n) => setImports(n)}
+                              />
+                            ) : (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setManagingDoc(doc)}
+                              >
+                                Manage & Sync
+                              </Button>
+                            )}
                             <Popover>
                               <PopoverTrigger asChild>
                                 <Button

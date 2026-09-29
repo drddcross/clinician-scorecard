@@ -292,7 +292,7 @@ async function migrateLocalDataToSharePoint() {
         }
         // Update localStorage with new SP IDs, but DON'T wipe any data
         localStorage.setItem("cacts_imports", JSON.stringify(localImports));
-        _importsCache = null;
+        clearImportsCache();
       }
     }
 
@@ -582,7 +582,7 @@ export async function loadCliniciansAsync(
         }
         if (importsChanged) {
           localStorage.setItem("cacts_imports", JSON.stringify(allImports));
-          _importsCache = null;
+          clearImportsCache();
         }
       }
     } catch (e) {
@@ -980,13 +980,13 @@ export async function saveLogAsync(log: MonthlyVisitLog) {
   }
 }
 
-// Invalidate all module-level caches so the next load picks up fresh data
 export function invalidateAllCaches() {
   _settingsCache = null;
   _cliniciansCache = null;
   _logsCache = null;
   _shortVisitsCache = null;
   _timeOffRequestsCache = null;
+  clearImportsCache();
 }
 
 export async function deleteLogAsync(id: string) {
@@ -1271,103 +1271,32 @@ export interface ImportedDocument {
   }[];
 }
 
+// `loadImportsAsync` now lives in ./importLoading.ts so local-only reports
+// get pushed to SharePoint with real id persistence (fixes uploads only
+// showing for the admin who uploaded them). Keep a thin re-export here so
+// every existing import stays unchanged.
+import {
+  loadImportsAsync as _loadImportsAsync,
+  clearImportsCache as _clearImportsCache,
+} from "./importLoading";
+
 let _importsCache: ImportedDocument[] | null = null;
 let _importsCacheTime = 0;
 
 export async function loadImportsAsync(
   forceRefresh = false,
 ): Promise<ImportedDocument[]> {
-  // Return cached data if available and not forced to refresh (cache valid for 5 minutes)
-  if (
-    _importsCache &&
-    (!forceRefresh || Date.now() - _importsCacheTime < 4000) &&
-    Date.now() - _importsCacheTime < 300000
-  ) {
-    return _importsCache;
-  }
-
-  let spImports: ImportedDocument[] = [];
-  try {
-    const { fetchSharePointList, findDataColumn } =
-      await import("./sharepoint");
-    const items = await fetchSharePointList("ImportedReports");
-    if (items.length > 0) {
-      const dataCol = await findDataColumn("ImportedReports");
-      spImports = items.map((doc: any) => {
-        // Parse from detected JSON column
-        let parsed: any = {};
-        const jsonStr = dataCol
-          ? doc[dataCol] || doc.Data || doc.ImportData || doc.ClinicianIds
-          : doc.Data || doc.ImportData || doc.ClinicianIds;
-        if (jsonStr) {
-          try {
-            parsed = JSON.parse(jsonStr);
-          } catch (e) {}
-        }
-        return {
-          id: doc.id,
-          filename: parsed.filename || doc.Title || "Unknown",
-          uploadDate: parsed.uploadDate || new Date().toISOString(),
-          month: Number(parsed.month) || 0,
-          year: Number(parsed.year) || new Date().getFullYear(),
-          reportStartDate: parsed.reportStartDate || undefined,
-          reportEndDate: parsed.reportEndDate || undefined,
-          data: parsed.data || [],
-        };
-      });
-    }
-  } catch (e) {
-    console.error("Failed to load imports from SharePoint", e);
-  }
-
-  let localImports: ImportedDocument[] = [];
-  const saved = localStorage.getItem("cacts_imports");
-  if (saved) {
-    try {
-      localImports = JSON.parse(saved);
-    } catch (e) {}
-  }
-
-  // Merge: PREFER SHAREPOINT data (shared source of truth).
-  // Only add local-only imports that SP doesn't have yet.
-  let finalMerged: ImportedDocument[];
-  if (spImports.length > 0) {
-    finalMerged = [...spImports];
-    for (const li of localImports) {
-      if (
-        !finalMerged.find(
-          (i) =>
-            i.filename === li.filename &&
-            i.month === li.month &&
-            i.year === li.year,
-        )
-      ) {
-        finalMerged.push(li);
-        saveImportAsync(li).catch((e) =>
-          console.error("Auto-migrate failed", e),
-        );
-      }
-    }
-  } else {
-    finalMerged = [...localImports];
-  }
-
-  // SAFETY: Never overwrite localStorage with empty data if we have local data.
-  if (finalMerged.length === 0 && localImports.length > 0) {
-    finalMerged = localImports;
-  }
-  // CRITICAL: Use read-modify-write to avoid race condition.
-  try {
-    const currentRaw = localStorage.getItem("cacts_imports");
-    if (!currentRaw || JSON.stringify(finalMerged) !== currentRaw) {
-      localStorage.setItem("cacts_imports", JSON.stringify(finalMerged));
-    }
-  } catch (e) {
-    localStorage.setItem("cacts_imports", JSON.stringify(finalMerged));
-  }
-  _importsCache = finalMerged;
+  const result = await _loadImportsAsync(forceRefresh, {
+    saveImportAsync,
+  });
+  _importsCache = result;
   _importsCacheTime = Date.now();
-  return finalMerged;
+  return result;
+}
+
+export function clearImportsCache() {
+  _importsCache = null;
+  _clearImportsCache();
 }
 
 export async function saveImportAsync(doc: ImportedDocument) {
@@ -1409,7 +1338,7 @@ export async function saveImportAsync(doc: ImportedDocument) {
 
 export async function deleteImportAsync(id: string) {
   if (!id) return;
-  _importsCache = null;
+  clearImportsCache();
   try {
     const { deleteSharePointItem } = await import("./sharepoint");
     if (!id.startsWith("local_")) {
