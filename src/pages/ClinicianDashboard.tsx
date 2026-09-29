@@ -1,4 +1,4 @@
-// Cache-bust: v21 — short visit details in monthly breakdown
+// Cache-bust: v22 — carryover wired into time-off context
 import { useUser } from "@/lib/userContext";
 import { useState, useEffect, Fragment } from "react";
 import {
@@ -72,6 +72,7 @@ import { cn } from "@/lib/utils";
 
 import { TimeOffAssistant } from "@/components/TimeOffAssistant";
 import { TimeOffContext } from "@/lib/timeOffCalculator";
+import { computeYearEndCarryover } from "@/lib/yearSettings";
 import { AsOfDate } from "@/components/AsOfDate";
 
 const monthNames = [
@@ -351,6 +352,15 @@ export default function ClinicianDashboard() {
         reportEndDate,
       )
     : null;
+  const carryover =
+    profile && stats && profile.employmentType !== "Part-Time"
+      ? computeYearEndCarryover(
+          profile,
+          clinicianLogs,
+          safeSettings,
+          currentDate.getFullYear(),
+        ).carryover_hours
+      : 0;
 
   if (!profile || !stats) {
     return (
@@ -1106,6 +1116,7 @@ export default function ClinicianDashboard() {
                 weeks_off_already_planned: 0,
                 annual_visit_target: stats.effectiveReq,
                 pace_needed: stats.visitsPerWeekNeeded ?? 0,
+                carryover_hours: carryover,
                 days_per_week_worked: (() => {
                   const wd = profile.workingDays || {};
                   const count = Object.values(wd).filter(Boolean).length;
