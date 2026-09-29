@@ -1,8 +1,12 @@
-// ReportSyncButton — a small action button shown on local-only (unsynced)
-// attendance reports in the admin Documents table. Pushes a report that's
-// currently stuck in this admin's localStorage up to SharePoint so every
-// other admin can see it. Reuses the shared sync helper so the logic stays
-// in one place.
+// ReportSyncButton — shown in the admin Documents table next to unsynced
+// (local-only / failed) attendance reports. Because every row already
+// receives the FULL imports list, this single button doubles as the
+// one-time "master sync": clicking it pushes ALL unsynced reports up to
+// SharePoint so every other admin sees them immediately.
+//
+// It renders only on the FIRST unsynced row so you get exactly one button,
+// not one per row. Reuses the shared pushAllReports helper so the logic
+// (write localStorage first, then SP, persist real ids) stays in one place.
 import { useState } from "react";
 import { CloudUpload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +16,7 @@ import {
   ClinicianProfile,
   invalidateAllCaches,
 } from "@/lib/calculations";
-import { saveAndSyncReport } from "@/lib/importSync";
+import { pushAllReports } from "@/lib/pushAllReports";
 
 interface Props {
   doc: ImportedDocument;
@@ -21,6 +25,9 @@ interface Props {
   clinicians: ClinicianProfile[];
   onSynced: (nextImports: ImportedDocument[]) => void;
 }
+
+const isUnsynced = (d: ImportedDocument) =>
+  d.id?.startsWith("local_") || (d as any).syncFailed;
 
 export function ReportSyncButton({
   doc,
@@ -31,31 +38,41 @@ export function ReportSyncButton({
 }: Props) {
   const [busy, setBusy] = useState(false);
 
+  const unsynced = imports.filter(isUnsynced);
+  // Render only on the first unsynced row so the button appears once.
+  const firstUnsyncedId = unsynced.length > 0 ? unsynced[0].id : null;
+  if (unsynced.length > 0 && doc.id !== firstUnsyncedId) {
+    return null;
+  }
+
   const handleClick = async () => {
     const { toast } = await import("sonner");
-    const loadingToast = toast.loading("Pushing report to all admins...");
+    const loadingToast = toast.loading(
+      `Pushing ${unsynced.length} report${unsynced.length === 1 ? "" : "s"} to all admins...`,
+    );
     setBusy(true);
     try {
-      const { nextImports, errors } = await saveAndSyncReport(
-        doc,
-        doc.id,
-        imports,
-        logs,
-        clinicians,
-      );
+      const { nextImports, updatedLogs, pushed, skipped, errors } =
+        await pushAllReports(imports, logs, clinicians);
+
       localStorage.setItem("cacts_imports", JSON.stringify(nextImports));
+      localStorage.setItem("cacts_logs", JSON.stringify(updatedLogs));
       invalidateAllCaches();
       onSynced(nextImports);
+
       if (errors.length > 0) {
-        toast.error("Still not synced for other admins", {
+        toast.error("Some reports still not synced", {
           id: loadingToast,
-          description: errors[0],
-          duration: 10000,
+          description: `${pushed} pushed, ${errors.length} failed. ${errors[0]}`,
+          duration: 12000,
         });
       } else {
-        toast.success("Report synced for all admins", {
+        toast.success("Reports synced for all admins", {
           id: loadingToast,
-          description: `${doc.filename} is now visible to everyone.`,
+          description:
+            pushed > 0
+              ? `${pushed} report${pushed === 1 ? "" : "s"} pushed to SharePoint — now visible to everyone.`
+              : "All reports were already synced.",
         });
       }
     } catch (err: any) {
@@ -68,16 +85,17 @@ export function ReportSyncButton({
     }
   };
 
+  const count = unsynced.length;
   return (
     <Button
       variant="outline"
       size="sm"
       disabled={busy}
       onClick={handleClick}
-      title="This report is only saved locally. Click to push it to SharePoint so other admins can see it."
+      title="Push all unsynced reports to SharePoint so other admins can see them."
     >
       <CloudUpload className="h-4 w-4 mr-1" />
-      {busy ? "Syncing..." : "Push to all"}
+      {busy ? "Syncing..." : count > 1 ? `Push all (${count})` : "Push to all"}
     </Button>
   );
 }
