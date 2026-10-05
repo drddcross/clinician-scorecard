@@ -1,5 +1,8 @@
 // Cache-bust: v9 — deduplicate site/lists fetches, $select fields, reduce $top
-import { msalInstance, loginRequest } from "./msalConfig";
+import { msalInstance } from "./msalConfig";
+import { getAccessToken } from "./tokenManager";
+
+export { getAccessToken };
 
 const GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0";
 const SITE_HOSTNAME = "netorgft6435384.sharepoint.com";
@@ -10,89 +13,6 @@ let siteIdPromise: Promise<string> | null = null;
 let listIdsCache: Record<string, string> = {};
 let allListsCache: any[] | null = null;
 let allListsPromise: Promise<any[]> | null = null;
-
-async function acquireTokenSilentWithTimeout(
-  timeoutMs: number,
-): Promise<string> {
-  const account = msalInstance.getActiveAccount();
-  if (!account) {
-    throw new Error("No active account! Verify a user has been signed in.");
-  }
-
-  const tokenPromise = msalInstance.acquireTokenSilent({
-    ...loginRequest,
-    account,
-  });
-
-  const timeoutPromise = new Promise<never>((_, reject) =>
-    setTimeout(
-      () =>
-        reject(
-          new Error(`Token acquisition timed out after ${timeoutMs / 1000}s`),
-        ),
-      timeoutMs,
-    ),
-  );
-
-  const response = await Promise.race([tokenPromise, timeoutPromise]);
-  return response.accessToken;
-}
-
-// If silent acquisition is stuck (common right after a fresh sign-in when
-// MSAL's hidden iframe renewal hangs), fall back to an interactive redirect.
-// This guarantees the user can always sync, instead of seeing "0 re-synced,
-// N failed" forever.
-let interactiveFallbackInProgress = false;
-
-export async function getAccessToken(): Promise<string> {
-  // First attempt: silent, 30s timeout.
-  try {
-    return await acquireTokenSilentWithTimeout(30000);
-  } catch (e: any) {
-    const msg = e?.message || String(e);
-
-    // A genuine auth error (not a timeout) — surface it.
-    if (!msg.includes("timed out")) {
-      throw e;
-    }
-  }
-
-  // Timed out once. Retry silent (the cache may have warmed in the meantime).
-  console.warn("[getAccessToken] First attempt timed out, retrying silent...");
-  try {
-    return await acquireTokenSilentWithTimeout(30000);
-  } catch (e: any) {
-    const msg = e?.message || String(e);
-    if (!msg.includes("timed out")) {
-      throw e;
-    }
-  }
-
-  // Still stuck — fall back to an interactive redirect so the user is never
-  // permanently blocked. acquireTokenRedirect navigates away and back, so
-  // nothing after this line runs on success.
-  if (!interactiveFallbackInProgress) {
-    interactiveFallbackInProgress = true;
-    const account = msalInstance.getActiveAccount();
-    console.warn(
-      "[getAccessToken] Silent token acquisition stuck — falling back to interactive redirect.",
-    );
-    try {
-      await msalInstance.acquireTokenRedirect({
-        ...loginRequest,
-        account: account || undefined,
-      });
-    } finally {
-      interactiveFallbackInProgress = false;
-    }
-  }
-
-  // If we reach here, the redirect didn't fire (rare) — throw so the caller
-  // surfaces an honest error instead of hanging.
-  throw new Error(
-    "Token acquisition failed: silent timed out and interactive redirect did not start. Please sign out and back in.",
-  );
-}
 
 // Timeout wrapper for fetch — prevents Graph API calls from hanging forever
 function fetchWithTimeout(
