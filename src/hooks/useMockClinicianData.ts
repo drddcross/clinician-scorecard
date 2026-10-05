@@ -11,9 +11,10 @@ import {
   GlobalSettings,
   defaultSettings,
   ShortVisitMonthly,
-  entryTimeOffHours,
 } from "@/lib/calculations";
+import { entryTimeOffHours } from "@/lib/timeOffTypes";
 import { MOCK_PROFILE, MOCK_LOGS, MOCK_SHORT_VISITS } from "@/lib/mockData";
+import type { TimeOffDateEntry } from "@/lib/timeOffTypes";
 import { computeYearEndCarryover } from "@/lib/yearSettings";
 import {
   evaluateTimeOffRequest,
@@ -77,14 +78,16 @@ export function useMockClinicianData(): ClinicianData {
       today_date: format(currentDate, "yyyy-MM-dd"),
       visits_completed: stats.totalEarned,
       hours_worked_ytd: stats.totalEarnedFullFY ?? stats.totalEarned,
-      plawa_hours_used: (profile.timeOffTaken || [])
+      plawa_hours_used: ((profile.timeOffTaken || []) as TimeOffDateEntry[])
         .filter((t) => t.source === "PLAWA")
         .reduce(
           (sum, t) =>
             sum + (t.slots != null ? t.slots : t.type === "half" ? 4 : 8),
           0,
         ),
-      employer_pto_days_used: (profile.timeOffTaken || [])
+      employer_pto_days_used: (
+        (profile.timeOffTaken || []) as TimeOffDateEntry[]
+      )
         .filter((t) => t.source === "Employer PTO")
         .reduce(
           (sum, t) =>

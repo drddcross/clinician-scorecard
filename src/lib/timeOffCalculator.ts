@@ -18,7 +18,7 @@ export interface TimeOffContext {
 }
 
 export interface TimeOffRequestInput {
-  requested_days: number; // e.g. 0.5, 1, 2.5
+  requested_hours: number; // total clinical-hour slots requested off (1 slot = 1 hr)
   request_reason?: string | null;
 }
 

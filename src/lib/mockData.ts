@@ -93,7 +93,7 @@ export const MOCK_PROFILE: ClinicianProfile = {
       slots: 3,
       slotTimes: ["9:00 AM", "10:00 AM", "11:00 AM"],
     },
-  ],
+  ] as any,
   lastLogin: undefined,
 };
 

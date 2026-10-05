@@ -24,10 +24,11 @@ import {
   loadTimeOffRequestsAsync,
   saveTimeOffRequestAsync,
   loadImportsAsync,
-  entryTimeOffHours,
 } from "@/lib/calculations";
+import { entryTimeOffHours } from "@/lib/timeOffTypes";
 import { computeLatestReportEndDate } from "@/lib/reportEndDate";
 import { computeYearEndCarryover } from "@/lib/yearSettings";
+import type { TimeOffDateEntry } from "@/lib/timeOffTypes";
 import {
   evaluateTimeOffRequest,
   TimeOffContext,
@@ -224,14 +225,16 @@ export function useClinicianData(): ClinicianData {
       today_date: format(currentDate, "yyyy-MM-dd"),
       visits_completed: stats.totalEarned,
       hours_worked_ytd: stats.totalEarnedFullFY ?? stats.totalEarned,
-      plawa_hours_used: (profile.timeOffTaken || [])
+      plawa_hours_used: ((profile.timeOffTaken || []) as TimeOffDateEntry[])
         .filter((t) => t.source === "PLAWA")
         .reduce(
           (sum, t) =>
             sum + (t.slots != null ? t.slots : t.type === "half" ? 4 : 8),
           0,
         ),
-      employer_pto_days_used: (profile.timeOffTaken || [])
+      employer_pto_days_used: (
+        (profile.timeOffTaken || []) as TimeOffDateEntry[]
+      )
         .filter((t) => t.source === "Employer PTO")
         .reduce(
           (sum, t) =>

@@ -1,4 +1,6 @@
 // Shared types for calendar events.
+export type RecurrenceRule = "none" | "weekly" | "biweekly" | "monthly";
+
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -10,7 +12,16 @@ export interface CalendarEvent {
   endTime?: string; // "HH:mm" 24h
   category: "meeting" | "training" | "holiday" | "deadline" | "other";
   createdBy?: string;
+  recurrence?: RecurrenceRule; // repeating pattern (admin-set)
+  recurrenceEndDate?: string; // YYYY-MM-DD (when the recurrence stops)
 }
+
+export const RECURRENCE_LABELS: Record<RecurrenceRule, string> = {
+  none: "Does not repeat",
+  weekly: "Weekly",
+  biweekly: "Biweekly (every 2 weeks)",
+  monthly: "Monthly",
+};
 
 export const CATEGORY_STYLES: Record<
   CalendarEvent["category"],

@@ -29,10 +29,53 @@ function eventSpansDate(event: CalendarEvent, date: Date): boolean {
       const end = parseISO(event.endDate);
       return date >= start && date <= end;
     }
+    // Recurrence: from the day AFTER the original start, repeat per pattern
+    const rule = event.recurrence;
+    if (rule && rule !== "none" && date > start) {
+      const until = event.recurrenceEndDate
+        ? parseISO(event.recurrenceEndDate)
+        : null;
+      if (until && date > until) return false;
+
+      if (rule === "weekly") {
+        const diffDays = Math.round(
+          (date.getTime() - start.getTime()) / 86_400_000,
+        );
+        return diffDays > 0 && diffDays % 7 === 0;
+      }
+      if (rule === "biweekly") {
+        const diffDays = Math.round(
+          (date.getTime() - start.getTime()) / 86_400_000,
+        );
+        return diffDays > 0 && diffDays % 14 === 0;
+      }
+      if (rule === "monthly") {
+        return date.getDate() === start.getDate() && date > start;
+      }
+    }
     return false;
   } catch {
     return false;
   }
+}
+
+// Returns a label like "Weekly" or "Weekly until Dec 31, 2026" for recurring events.
+export function recurrenceLabel(event: CalendarEvent): string {
+  if (!event.recurrence || event.recurrence === "none") return "";
+  const base =
+    event.recurrence === "weekly"
+      ? "Repeats weekly"
+      : event.recurrence === "biweekly"
+        ? "Repeats biweekly"
+        : "Repeats monthly";
+  if (event.recurrenceEndDate) {
+    try {
+      return `${base} until ${format(parseISO(event.recurrenceEndDate), "MMM d, yyyy")}`;
+    } catch {
+      return base;
+    }
+  }
+  return base;
 }
 
 export function eventsForDate(
@@ -447,6 +490,11 @@ export function DayView({
                     {e.description && (
                       <div className="text-xs mt-1 text-muted-foreground">
                         {e.description}
+                      </div>
+                    )}
+                    {recurrenceLabel(e) && (
+                      <div className="text-[10px] mt-1 text-muted-foreground/80 italic">
+                        ↻ {recurrenceLabel(e)}
                       </div>
                     )}
                   </button>

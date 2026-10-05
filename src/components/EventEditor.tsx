@@ -1,8 +1,13 @@
 // EventEditor — modal for admins to create/edit/delete calendar events.
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { CalendarEvent, CATEGORY_STYLES } from "@/lib/calendarEventTypes";
-import { X, Clock, Trash2 } from "lucide-react";
+import {
+  CalendarEvent,
+  CATEGORY_STYLES,
+  RECURRENCE_LABELS,
+  RecurrenceRule,
+} from "@/lib/calendarEventTypes";
+import { X, Clock, Trash2, Repeat } from "lucide-react";
 
 export function EventEditor({
   event,
@@ -151,6 +156,55 @@ export function EventEditor({
               placeholder="Optional details"
             />
           </div>
+          {isAdmin && (
+            <div className="rounded-md border border-border bg-muted/30 p-3 space-y-3">
+              <div className="flex items-center gap-2">
+                <Repeat className="w-4 h-4 text-muted-foreground" />
+                <label className="text-sm font-medium">Recurrence</label>
+              </div>
+              <select
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                value={form.recurrence || "none"}
+                onChange={(e) =>
+                  update({
+                    recurrence: e.target.value as RecurrenceRule,
+                    recurrenceEndDate:
+                      e.target.value === "none"
+                        ? undefined
+                        : form.recurrenceEndDate,
+                  })
+                }
+              >
+                {(Object.keys(RECURRENCE_LABELS) as RecurrenceRule[]).map(
+                  (k) => (
+                    <option key={k} value={k}>
+                      {RECURRENCE_LABELS[k]}
+                    </option>
+                  ),
+                )}
+              </select>
+              {form.recurrence && form.recurrence !== "none" && (
+                <div>
+                  <label className="text-xs font-medium block mb-1">
+                    Repeat until (optional)
+                  </label>
+                  <input
+                    type="date"
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                    value={form.recurrenceEndDate || ""}
+                    onChange={(e) =>
+                      update({
+                        recurrenceEndDate: e.target.value || undefined,
+                      })
+                    }
+                  />
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Leave blank to repeat indefinitely.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex items-center justify-between border-t border-border px-5 py-3">
           <div>
