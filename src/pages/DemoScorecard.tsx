@@ -1,12 +1,14 @@
 // Demo Scorecard — mirrors exactly what a clinician sees on their scorecard.
 // Uses sample data (no SharePoint calls) so admins can demonstrate the experience.
 // The sidebar links route to the mock sub-pages (weekly hours, time off, etc.).
+import { useState, useEffect } from "react";
 import {
   ClinicianProfile,
   MonthlyVisitLog,
   getClinicianStats,
   getCurrentFiscalYearBounds,
   defaultSettings,
+  loadSettingsAsync,
   GlobalSettings,
 } from "@/lib/calculations";
 import { MOCK_PROFILE, MOCK_LOGS } from "@/lib/mockData";
@@ -31,7 +33,21 @@ import { StatusPaceCard } from "@/components/StatusPaceCard";
 export default function DemoScorecard() {
   const currentDate = new Date();
   const fyBounds = getCurrentFiscalYearBounds(currentDate);
-  const settings: GlobalSettings = { ...defaultSettings };
+  const [settings, setSettings] = useState<GlobalSettings>(defaultSettings);
+
+  // Load the admin-configured global requirement (cached) so the demo
+  // reflects the actual standard/part-time requirement set in Global Settings.
+  useEffect(() => {
+    let mounted = true;
+    loadSettingsAsync()
+      .then((s) => {
+        if (mounted) setSettings(s);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const profile: ClinicianProfile = MOCK_PROFILE;
   const logs: MonthlyVisitLog[] = MOCK_LOGS;
