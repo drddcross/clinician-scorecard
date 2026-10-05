@@ -47,7 +47,16 @@ import {
   slotLabels,
 } from "@/lib/timeOffSlots";
 import { SLOT_TIMES } from "@/lib/calculations";
-import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { AlertTriangle } from "lucide-react";
 
 interface SelectedDate {
   date: Date;
@@ -103,6 +112,9 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
     null,
   );
   const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
+  const [unpaidNotice, setUnpaidNotice] = useState<{
+    deniedHours: number;
+  } | null>(null);
 
   const isWorkingDay = (date: Date): boolean => {
     if (!workingDays) return true;
@@ -247,9 +259,7 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
         (result.decision === "PARTIALLY APPROVED" ||
           result.decision === "PENDING — MANAGER REVIEW")
       ) {
-        toast.warning("Request submitted for approval", {
-          description: `Your balance would drop below the -40 hr borrowing limit. ${result.denied_hours} hr(s) of this leave will be unpaid and require manager approval.`,
-        });
+        setUnpaidNotice({ deniedHours: result.denied_hours });
       }
       setSelectedDates([]);
       setRequestReason("");
@@ -535,6 +545,46 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
           />
         )}
       </CardContent>
+
+      <AlertDialog
+        open={unpaidNotice !== null}
+        onOpenChange={(open) => {
+          if (!open) setUnpaidNotice(null);
+        }}
+      >
+        <AlertDialogContent className="bg-white dark:bg-card max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="w-5 h-5" />
+              Unpaid Leave Notice
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-foreground space-y-2">
+              <span className="block">
+                Your request has been submitted for approval. Because your
+                balance would drop below the -40 hour borrowing limit,{" "}
+                <strong className="text-amber-600 dark:text-amber-400">
+                  {unpaidNotice?.deniedHours} hour
+                  {unpaidNotice?.deniedHours !== 1 ? "s" : ""} of this leave
+                  will be unpaid
+                </strong>{" "}
+                and require manager approval.
+              </span>
+              <span className="block text-muted-foreground">
+                Please acknowledge that you understand this leave will be unpaid
+                pending manager review.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction
+              className="bg-amber-600 hover:bg-amber-700 text-white"
+              onClick={() => setUnpaidNotice(null)}
+            >
+              I Acknowledge
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 };
