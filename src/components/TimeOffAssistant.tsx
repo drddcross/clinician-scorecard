@@ -47,6 +47,7 @@ import {
   slotLabels,
 } from "@/lib/timeOffSlots";
 import { SLOT_TIMES } from "@/lib/calculations";
+import { toast } from "sonner";
 
 interface SelectedDate {
   date: Date;
@@ -119,13 +120,14 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
     return timeOffTaken.some((t) => t.date === dateStr);
   };
 
-  const isPastDate = (date: Date): boolean => {
-    const today = parseISO(context.today_date);
-    return differenceInCalendarDays(date, today) < 0;
-  };
+  // Minimum notice: requests must be at least 2 weeks (14 days) out.
+  const MIN_NOTICE_DAYS = 14;
 
   const isDateDisabled = (date: Date): boolean => {
-    if (!isWorkingDay(date) || isHoliday(date) || isPastDate(date)) return true;
+    if (!isWorkingDay(date) || isHoliday(date)) return true;
+    const today = parseISO(context.today_date);
+    const diff = differenceInCalendarDays(date, today);
+    if (diff < 0 || diff < MIN_NOTICE_DAYS) return true;
     if (isAlreadyTaken(date)) return true;
     const dayName = dayNameMap[date.getDay()];
     return getWorkSlotIndices(daySchedule, dayName).length === 0;
@@ -173,14 +175,14 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
       setEvaluation(null);
       return;
     }
-    const dayName = dayNameMap[date.getDay()];
-    const workIndices = getWorkSlotIndices(daySchedule, dayName);
+    // Add the day with no slots pre-selected; the clinician then chooses
+    // which specific slots to take off (each = 1 clinical hour).
     setSelectedDates([
       ...selectedDates,
       {
         date,
-        selectedSlots: workIndices,
-        slotTimes: slotLabels(workIndices),
+        selectedSlots: [],
+        slotTimes: [],
       },
     ]);
     setEvaluation(null);
@@ -208,15 +210,51 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
     setEvaluation(null);
   };
 
-  const handleEvaluate = (e?: React.FormEvent) => {
+  const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (requestedHours <= 0) return;
-    const result = evaluateTimeOffRequest(context, {
-      requested_hours: requestedHours,
-      request_reason: requestReason.trim() || null,
-    });
-    setEvaluation(result);
-    if (onRequestSubmitted) onRequestSubmitted(result);
+    // Full-timers: evaluate the balance impact and show the breakdown.
+    let result: TimeOffEvaluationResult | null = null;
+    if (!isPartTime) {
+      result = evaluateTimeOffRequest(context, {
+        requested_hours: requestedHours,
+        request_reason: requestReason.trim() || null,
+      });
+      setEvaluation(result);
+      if (onRequestSubmitted) onRequestSubmitted(result);
+    }
+    // Clinicians (non-admin with a submit handler): actually submit the request.
+    if (!isAdminView && onSubmitRequest) {
+      const dates = selectedDates
+        .slice()
+        .sort((a, b) => a.date.getTime() - b.date.getTime())
+        .map((d) => ({
+          date: format(d.date, "yyyy-MM-dd"),
+          type: (d.selectedSlots.length === 1 ? "half" : "full") as
+            "full" | "half",
+          slots: d.selectedSlots.length,
+          slotTimes: d.slotTimes,
+        }));
+      onSubmitRequest(
+        dates,
+        isPartTime ? "Unpaid" : "PLAWA",
+        requestReason.trim(),
+      );
+      // Auto-approval stops at the -40 hr borrowing floor. Any leave beyond
+      // that is submitted for manager approval as unpaid — notify clinician.
+      if (
+        result &&
+        (result.decision === "PARTIALLY APPROVED" ||
+          result.decision === "PENDING — MANAGER REVIEW")
+      ) {
+        toast.warning("Request submitted for approval", {
+          description: `Your balance would drop below the -40 hr borrowing limit. ${result.denied_hours} hr(s) of this leave will be unpaid and require manager approval.`,
+        });
+      }
+      setSelectedDates([]);
+      setRequestReason("");
+      if (isPartTime) setEvaluation(null);
+    }
   };
 
   const previewResult = evaluateTimeOffRequest(context, {
@@ -293,15 +331,18 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
         )}
 
         {/* DATE + SLOT SELECTION */}
-        <form onSubmit={handleEvaluate} className="space-y-4 pt-2">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-sm font-semibold">Select Dates Off</Label>
               <div className="text-xs text-muted-foreground space-y-0.5">
-                <p>• Click a work day to add it (pre-selects all slots)</p>
                 <p>
-                  • Click a selected day again to remove it; adjust slots below
+                  • Click a work day to add it, then select the slots you want
+                  off
                 </p>
+                <p>• Click a selected day again to remove it</p>
+                <p>• Each selected slot = 1 clinical hour off</p>
+                <p>• 2 weeks (14 days) minimum notice required</p>
                 <p>• Only days with appointment slots are selectable</p>
               </div>
               <div className="rounded-xl border border-border bg-background/60 p-2 flex justify-center">
@@ -363,14 +404,20 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
                                 <p className="text-sm font-medium">
                                   {format(sd.date, "EEEE, MMM d, yyyy")}
                                 </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {sd.selectedSlots.length} slot
-                                  {sd.selectedSlots.length !== 1
-                                    ? "s"
-                                    : ""} · {sd.selectedSlots.length} clinical
-                                  hr
-                                  {sd.selectedSlots.length !== 1 ? "s" : ""}
-                                </p>
+                                {sd.selectedSlots.length === 0 ? (
+                                  <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                                    Select the slots you wish to take off below
+                                  </p>
+                                ) : (
+                                  <p className="text-xs text-muted-foreground">
+                                    {sd.selectedSlots.length} slot
+                                    {sd.selectedSlots.length !== 1
+                                      ? "s"
+                                      : ""} · {sd.selectedSlots.length} clinical
+                                    hr
+                                    {sd.selectedSlots.length !== 1 ? "s" : ""}
+                                  </p>
+                                )}
                               </div>
                             </div>
                             <div className="flex items-center gap-1">
@@ -455,43 +502,28 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
             />
           </div>
 
-          {!isPartTime && (
+          {(!isPartTime || onSubmitRequest) && (
             <Button
               type="submit"
               disabled={requestedHours <= 0}
               className="w-full sm:w-auto font-semibold gap-2"
             >
-              <Send className="w-4 h-4" /> Evaluate Request ({requestedHours} hr
-              {requestedHours !== 1 ? "s" : ""})
-            </Button>
-          )}
-          {!isAdminView && onSubmitRequest && (
-            <Button
-              type="button"
-              disabled={requestedHours <= 0}
-              onClick={() => {
-                const dates = selectedDates
-                  .sort((a, b) => a.date.getTime() - b.date.getTime())
-                  .map((d) => ({
-                    date: format(d.date, "yyyy-MM-dd"),
-                    type: (d.selectedSlots.length === 1 ? "half" : "full") as
-                      "full" | "half",
-                    slots: d.selectedSlots.length,
-                    slotTimes: d.slotTimes,
-                  }));
-                onSubmitRequest(
-                  dates,
-                  isPartTime ? "Unpaid" : "PLAWA",
-                  requestReason.trim(),
-                );
-                setSelectedDates([]);
-                setRequestReason("");
-                setEvaluation(null);
-              }}
-              className="w-full sm:w-auto font-semibold gap-2"
-            >
-              <CalendarPlus className="w-4 h-4" /> Submit Time-Off Request (
-              {requestedHours} hr{requestedHours !== 1 ? "s" : ""})
+              {isPartTime ? (
+                <>
+                  <CalendarPlus className="w-4 h-4" /> Submit Time-Off Request (
+                  {requestedHours} hr{requestedHours !== 1 ? "s" : ""})
+                </>
+              ) : isAdminView ? (
+                <>
+                  <Send className="w-4 h-4" /> Evaluate Request (
+                  {requestedHours} hr{requestedHours !== 1 ? "s" : ""})
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" /> Submit ({requestedHours} hr
+                  {requestedHours !== 1 ? "s" : ""})
+                </>
+              )}
             </Button>
           )}
         </form>
