@@ -2,6 +2,7 @@ import type {
   ClinicianProfile,
   MonthlyVisitLog,
   GlobalSettings,
+  ShortVisitMonthly,
 } from "@/lib/calculations";
 import { defaultSettings } from "@/lib/calculations";
 
@@ -183,3 +184,55 @@ export const MOCK_LOGS: MonthlyVisitLog[] = [
 ];
 
 export const MOCK_SETTINGS: GlobalSettings = { ...defaultSettings };
+
+// ── Mock short visits (per-month drill-down details) ──
+export const MOCK_SHORT_VISITS: ShortVisitMonthly[] = [
+  {
+    clinicianName: "Jordan Rivera",
+    month: 1,
+    year: 2026,
+    shortVisits: 2,
+    visitEquivalent: 1.25,
+    details: [
+      {
+        id: "mock-sv-1",
+        clinicianName: "Jordan Rivera",
+        clientIdentifier: "AB",
+        date: "2026-02-10",
+        duration: "30 minutes",
+        month: 1,
+        year: 2026,
+        source: "weekly-wrapup",
+      },
+      {
+        id: "mock-sv-2",
+        clinicianName: "Jordan Rivera",
+        clientIdentifier: "CD",
+        date: "2026-02-18",
+        duration: "45 minutes",
+        month: 1,
+        year: 2026,
+        source: "weekly-wrapup",
+      },
+    ],
+  },
+  {
+    clinicianName: "Jordan Rivera",
+    month: 3,
+    year: 2026,
+    shortVisits: 1,
+    visitEquivalent: 0.5,
+    details: [
+      {
+        id: "mock-sv-3",
+        clinicianName: "Jordan Rivera",
+        clientIdentifier: "EF",
+        date: "2026-04-07",
+        duration: "30 minutes",
+        month: 3,
+        year: 2026,
+        source: "manual",
+      },
+    ],
+  },
+];

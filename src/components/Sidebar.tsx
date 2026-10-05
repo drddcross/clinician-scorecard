@@ -27,8 +27,10 @@ import { Badge } from "@/components/ui/badge";
 
 export const Sidebar = ({
   forceMode,
+  demoMode,
 }: {
   forceMode?: "admin" | "clinician";
+  demoMode?: boolean;
 }) => {
   const {
     role,
@@ -75,25 +77,29 @@ export const Sidebar = ({
   }
 
   const clinicianNavItems = [
-    { label: "My Scorecard", href: "/", icon: LayoutDashboard },
+    {
+      label: "My Scorecard",
+      href: demoMode ? "/mock" : "/",
+      icon: LayoutDashboard,
+    },
     {
       label: "Weekly Hours & Availability",
-      href: "/weekly-hours",
+      href: demoMode ? "/mock/weekly-hours" : "/weekly-hours",
       icon: CalendarDays,
     },
     {
       label: "Monthly Breakdown",
-      href: "/monthly-breakdown",
+      href: demoMode ? "/mock/monthly-breakdown" : "/monthly-breakdown",
       icon: FileText,
     },
     {
       label: "Time-Off Requests",
-      href: "/time-off",
+      href: demoMode ? "/mock/time-off" : "/time-off",
       icon: CalendarCheck,
     },
     {
       label: "PTO Balance",
-      href: "/pto-balance",
+      href: demoMode ? "/mock/pto-balance" : "/pto-balance",
       icon: Award,
     },
   ];
