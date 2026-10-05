@@ -207,7 +207,10 @@ export function CalendarView({
           events={events}
           holidayMap={holidayMap}
           isOfficeOpen={isOfficeOpen}
-          onDayClick={(d) => setCursor(d)}
+          onDayClick={(d) => {
+            setCursor(d);
+            setViewMode("day");
+          }}
           onEditEvent={openEdit}
         />
       )}
@@ -219,7 +222,10 @@ export function CalendarView({
           isOfficeOpen={isOfficeOpen}
           clinicianWorkingDays={clinicianWorkingDays}
           clinicianDaySchedule={clinicianDaySchedule}
-          onDayClick={(d) => setCursor(d)}
+          onDayClick={(d) => {
+            setCursor(d);
+            setViewMode("day");
+          }}
           onEditEvent={openEdit}
         />
       )}
