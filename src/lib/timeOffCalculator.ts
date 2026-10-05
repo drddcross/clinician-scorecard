@@ -71,8 +71,8 @@ export function evaluateTimeOffRequest(
   context: TimeOffContext,
   request: TimeOffRequestInput,
 ): TimeOffEvaluationResult {
-  const requested_days = Math.max(0, request.requested_days);
-  const requested_hours = requested_days * 8;
+  const requested_hours = Math.max(0, request.requested_hours);
+  const requested_days = round1(requested_hours / 8); // legacy day count for display
 
   // Parse dates safely
   const hireDateObj = parseISO(context.hire_date);
