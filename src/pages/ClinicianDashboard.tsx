@@ -74,6 +74,7 @@ import { TimeOffAssistant } from "@/components/TimeOffAssistant";
 import { TimeOffContext } from "@/lib/timeOffCalculator";
 import { computeYearEndCarryover } from "@/lib/yearSettings";
 import { AsOfDate } from "@/components/AsOfDate";
+import { ClinicianCalendarCard } from "@/components/ClinicianCalendarCard";
 
 const monthNames = [
   "Jan",
@@ -1389,6 +1390,14 @@ export default function ClinicianDashboard() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Calendar embedded on scorecard (no sidebar for clinicians) */}
+      <ClinicianCalendarCard
+        settings={safeSettings}
+        profile={profile}
+        isAdmin={effectiveRole === "Admin"}
+        currentUser={userEmail || undefined}
+      />
 
       {/* Add Short Visit Dialog (admin only) */}
       <Dialog
