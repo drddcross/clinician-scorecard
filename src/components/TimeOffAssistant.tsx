@@ -74,6 +74,7 @@ export interface TimeOffAssistantProps {
   timeOffTaken?: TimeOffDateEntry[];
   onSaveTimeOffTaken?: (entries: TimeOffDateEntry[]) => void;
   isPartTime?: boolean;
+  initialSelectedDates?: { date: string; selectedSlots: number[] }[];
 }
 
 export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
@@ -87,8 +88,15 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
   timeOffTaken = [],
   onSaveTimeOffTaken,
   isPartTime = false,
+  initialSelectedDates,
 }) => {
-  const [selectedDates, setSelectedDates] = useState<SelectedDate[]>([]);
+  const [selectedDates, setSelectedDates] = useState<SelectedDate[]>(() =>
+    (initialSelectedDates || []).map((d) => ({
+      date: parseISO(d.date),
+      selectedSlots: d.selectedSlots,
+      slotTimes: slotLabels(d.selectedSlots),
+    })),
+  );
   const [requestReason, setRequestReason] = useState<string>("");
   const [evaluation, setEvaluation] = useState<TimeOffEvaluationResult | null>(
     null,
