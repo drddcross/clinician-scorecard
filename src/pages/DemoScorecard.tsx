@@ -279,7 +279,6 @@ export default function DemoScorecard() {
           isPartTime={isPartTime}
           clinicianLogs={logs}
           fyBounds={fyBounds}
-          standardRequirement={settings.standardRequirement}
         />
         <Card>
           <CardHeader>

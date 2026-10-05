@@ -24,7 +24,6 @@ interface StatusPaceCardProps {
   isPartTime: boolean;
   clinicianLogs: MonthlyVisitLog[];
   fyBounds: { name: string; startDate: Date; endDate: Date };
-  standardRequirement: number;
 }
 
 export function StatusPaceCard({
@@ -33,7 +32,6 @@ export function StatusPaceCard({
   isPartTime,
   clinicianLogs,
   fyBounds,
-  standardRequirement,
 }: StatusPaceCardProps) {
   const getStatusBadge = () => {
     const displayStatus =
@@ -101,6 +99,14 @@ export function StatusPaceCard({
     return (totalVisits / weeksElapsed).toFixed(1);
   })();
 
+  // Original pace keeps exemptions (effectiveReq) but uses NO proration.
+  // Deficit per week = pace needed − original pace (positive = behind).
+  // Total deficit (year) = deficit per week × weeks remaining.
+  const requiredPace = (stats.effectiveReq || 0) / 48;
+  const paceNeeded = stats.visitsPerWeekNeeded || 0;
+  const deficitPerWeek = paceNeeded - requiredPace;
+  const totalDeficit = deficitPerWeek * (stats.weeksRemaining || 0);
+
   return (
     <Card>
       <CardHeader>
@@ -158,29 +164,37 @@ export function StatusPaceCard({
                   Original Pace (Req / 48)
                 </span>
                 <span className="text-lg font-bold">
-                  {(standardRequirement / 48).toFixed(1)}
+                  {requiredPace.toFixed(1)}
                 </span>
               </div>
               <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
                 <span className="font-medium text-sm">Visits per Week</span>
                 <span className="text-lg font-bold">
-                  {(stats.visitsPerWeekNeeded || 0).toFixed(1)}
+                  {paceNeeded.toFixed(1)}
+                </span>
+              </div>
+              <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
+                <span className="font-medium text-sm">Deficit per Week</span>
+                <span
+                  className={`text-lg font-bold ${deficitPerWeek > 0 ? "text-red-600" : "text-green-600"}`}
+                >
+                  {deficitPerWeek > 0 ? "+" : ""}
+                  {deficitPerWeek.toFixed(1)}
                 </span>
               </div>
               <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
                 <span className="font-medium text-sm">
-                  Visits per Working Day
+                  Total Deficit (Year)
                 </span>
-                <span className="text-lg font-bold">
-                  {(stats.visitsPerWorkingDayNeeded || 0).toFixed(1)}
+                <span
+                  className={`text-lg font-bold ${totalDeficit > 0 ? "text-red-600" : "text-green-600"}`}
+                >
+                  {totalDeficit > 0 ? "+" : ""}
+                  {totalDeficit.toFixed(1)}
                 </span>
               </div>
             </>
           )}
-          <p className="text-xs text-muted-foreground italic">
-            * Working days calculation excludes configured company holidays and
-            days you are not scheduled to work.
-          </p>
         </div>
       </CardContent>
     </Card>
