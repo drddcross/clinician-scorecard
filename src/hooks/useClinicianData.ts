@@ -24,6 +24,7 @@ import {
   loadTimeOffRequestsAsync,
   saveTimeOffRequestAsync,
   loadImportsAsync,
+  entryTimeOffHours,
 } from "@/lib/calculations";
 import { computeLatestReportEndDate } from "@/lib/reportEndDate";
 import { computeYearEndCarryover } from "@/lib/yearSettings";
@@ -225,10 +226,18 @@ export function useClinicianData(): ClinicianData {
       hours_worked_ytd: stats.totalEarnedFullFY ?? stats.totalEarned,
       plawa_hours_used: (profile.timeOffTaken || [])
         .filter((t) => t.source === "PLAWA")
-        .reduce((sum, t) => sum + (t.type === "half" ? 4 : 8), 0),
+        .reduce(
+          (sum, t) =>
+            sum + (t.slots != null ? t.slots : t.type === "half" ? 4 : 8),
+          0,
+        ),
       employer_pto_days_used: (profile.timeOffTaken || [])
         .filter((t) => t.source === "Employer PTO")
-        .reduce((sum, t) => sum + (t.type === "half" ? 0.5 : 1), 0),
+        .reduce(
+          (sum, t) =>
+            sum + (t.slots != null ? t.slots / 8 : t.type === "half" ? 0.5 : 1),
+          0,
+        ),
       weeks_remaining: stats.weeksRemaining,
       weeks_off_already_planned: 0,
       annual_visit_target: stats.effectiveReq,
@@ -251,8 +260,7 @@ export function useClinicianData(): ClinicianData {
         return (
           Math.round(
             taken.reduce(
-              (sum, t) =>
-                sum + (t.type === "half" ? hoursPerDay / 2 : hoursPerDay),
+              (sum, t) => sum + entryTimeOffHours(t, hoursPerDay),
               0,
             ) * 10,
           ) / 10
@@ -265,7 +273,7 @@ export function useClinicianData(): ClinicianData {
     () =>
       timeOffContext
         ? evaluateTimeOffRequest(timeOffContext, {
-            requested_days: 0,
+            requested_hours: 0,
             request_reason: null,
           })
         : null,

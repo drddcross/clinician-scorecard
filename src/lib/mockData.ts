@@ -64,10 +64,35 @@ export const MOCK_PROFILE: ClinicianProfile = {
   isAdmin: false,
   autoAdded: false,
   timeOffTaken: [
-    { date: "2026-01-16", type: "full", source: "PLAWA" },
-    { date: "2026-02-20", type: "half", source: "Employer PTO" },
-    { date: "2026-04-03", type: "full", source: "PLAWA" },
-    { date: "2026-06-12", type: "full", source: "Employer PTO" },
+    // Slot-based entries: each selected appointment slot = 1 clinical hour.
+    {
+      date: "2026-01-16",
+      type: "full",
+      source: "PLAWA",
+      slots: 5,
+      slotTimes: ["9:00 AM", "10:00 AM", "11:00 AM", "1:00 PM", "2:00 PM"],
+    },
+    {
+      date: "2026-02-20",
+      type: "half",
+      source: "Employer PTO",
+      slots: 2,
+      slotTimes: ["9:00 AM", "10:00 AM"],
+    },
+    {
+      date: "2026-04-03",
+      type: "full",
+      source: "PLAWA",
+      slots: 4,
+      slotTimes: ["9:00 AM", "10:00 AM", "11:00 AM", "1:00 PM"],
+    },
+    {
+      date: "2026-06-12",
+      type: "full",
+      source: "Employer PTO",
+      slots: 3,
+      slotTimes: ["9:00 AM", "10:00 AM", "11:00 AM"],
+    },
   ],
   lastLogin: undefined,
 };

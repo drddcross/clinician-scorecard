@@ -88,6 +88,11 @@ export const Sidebar = ({
       icon: FileText,
     },
     {
+      label: "Weekly Hours & Availability",
+      href: demoMode ? "/mock/weekly-hours" : "/weekly-hours",
+      icon: CalendarDays,
+    },
+    {
       label: "PTO Balance",
       href: demoMode ? "/mock/pto-balance" : "/pto-balance",
       icon: Award,
@@ -96,11 +101,6 @@ export const Sidebar = ({
       label: "Time-Off Requests",
       href: demoMode ? "/mock/time-off" : "/time-off",
       icon: CalendarCheck,
-    },
-    {
-      label: "Weekly Hours & Availability",
-      href: demoMode ? "/mock/weekly-hours" : "/weekly-hours",
-      icon: CalendarDays,
     },
   ];
 
