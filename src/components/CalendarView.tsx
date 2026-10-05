@@ -46,6 +46,7 @@ interface CalendarViewProps {
   isAdmin: boolean;
   currentUser?: string;
   onEventsChanged?: () => void;
+  compact?: boolean;
 }
 
 export function CalendarView({
@@ -57,6 +58,7 @@ export function CalendarView({
   isAdmin,
   currentUser,
   onEventsChanged,
+  compact = false,
 }: CalendarViewProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(new Date());
@@ -155,7 +157,14 @@ export function CalendarView({
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <h2 className="text-lg font-semibold ml-2">{headerLabel}</h2>
+          <h2
+            className={cn(
+              "font-semibold ml-2",
+              compact ? "text-base" : "text-lg",
+            )}
+          >
+            {headerLabel}
+          </h2>
         </div>
         <div className="flex items-center gap-2">
           <div className="inline-flex rounded-md border border-border overflow-hidden">
@@ -186,19 +195,21 @@ export function CalendarView({
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <LegendDot className="bg-green-500" label="Office Open" />
-        <LegendDot className="bg-gray-400" label="Office Closed" />
-        <LegendDot className="bg-red-500" label="Holiday" />
-        {clinicianWorkingDays && (
-          <LegendDot className="bg-blue-500" label="My Working Hours" />
-        )}
-        <span className="text-muted-foreground/60">|</span>
-        {Object.entries(CATEGORY_STYLES).map(([k, v]) => (
-          <LegendDot key={k} className={v.dot} label={v.label} />
-        ))}
-      </div>
+      {/* Legend (hidden in compact mode) */}
+      {!compact && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <LegendDot className="bg-green-500" label="Office Open" />
+          <LegendDot className="bg-gray-400" label="Office Closed" />
+          <LegendDot className="bg-red-500" label="Holiday" />
+          {clinicianWorkingDays && (
+            <LegendDot className="bg-blue-500" label="My Working Hours" />
+          )}
+          <span className="text-muted-foreground/60">|</span>
+          {Object.entries(CATEGORY_STYLES).map(([k, v]) => (
+            <LegendDot key={k} className={v.dot} label={v.label} />
+          ))}
+        </div>
+      )}
 
       {/* Views */}
       {viewMode === "month" && (

@@ -22,6 +22,7 @@ interface ClinicianCalendarCardProps {
   profile?: ClinicianProfile;
   isAdmin: boolean;
   currentUser?: string;
+  embedded?: boolean;
 }
 
 export function ClinicianCalendarCard({
@@ -29,6 +30,7 @@ export function ClinicianCalendarCard({
   profile,
   isAdmin,
   currentUser,
+  embedded = false,
 }: ClinicianCalendarCardProps) {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -52,13 +54,30 @@ export function ClinicianCalendarCard({
 
   if (!loaded) {
     return (
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-center h-32">
-            <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex items-center justify-center h-24">
+        <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (embedded) {
+    return (
+      <CalendarView
+        events={events}
+        holidays={settings.holidays || []}
+        officeWorkDays={
+          settings.officeWorkDays || defaultSettings.officeWorkDays
+        }
+        clinicianWorkingDays={profile?.workingDays}
+        clinicianDaySchedule={
+          profile?.daySchedule as
+            Record<string, { availability?: string[] }> | undefined
+        }
+        isAdmin={isAdmin}
+        currentUser={currentUser}
+        onEventsChanged={reloadEvents}
+        compact
+      />
     );
   }
 
