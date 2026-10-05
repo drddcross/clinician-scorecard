@@ -83,14 +83,14 @@ export const Sidebar = ({
       icon: LayoutDashboard,
     },
     {
-      label: "Weekly Hours & Availability",
-      href: demoMode ? "/mock/weekly-hours" : "/weekly-hours",
-      icon: CalendarDays,
-    },
-    {
       label: "Monthly Breakdown",
       href: demoMode ? "/mock/monthly-breakdown" : "/monthly-breakdown",
       icon: FileText,
+    },
+    {
+      label: "PTO Balance",
+      href: demoMode ? "/mock/pto-balance" : "/pto-balance",
+      icon: Award,
     },
     {
       label: "Time-Off Requests",
@@ -98,9 +98,9 @@ export const Sidebar = ({
       icon: CalendarCheck,
     },
     {
-      label: "PTO Balance",
-      href: demoMode ? "/mock/pto-balance" : "/pto-balance",
-      icon: Award,
+      label: "Weekly Hours & Availability",
+      href: demoMode ? "/mock/weekly-hours" : "/weekly-hours",
+      icon: CalendarDays,
     },
   ];
 

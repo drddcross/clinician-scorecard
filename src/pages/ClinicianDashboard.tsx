@@ -462,7 +462,7 @@ export default function ClinicianDashboard() {
         />
         <Card>
           <CardHeader>
-            <CardTitle>Calendar</CardTitle>
+            <CardTitle>CACTS Calendar</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <ClinicianCalendarCard

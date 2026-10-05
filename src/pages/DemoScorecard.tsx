@@ -282,7 +282,7 @@ export default function DemoScorecard() {
         />
         <Card>
           <CardHeader>
-            <CardTitle>Calendar</CardTitle>
+            <CardTitle>CACTS Calendar</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <ClinicianCalendarCard
