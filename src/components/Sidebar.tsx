@@ -25,7 +25,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-export const Sidebar = () => {
+export const Sidebar = ({
+  forceMode,
+}: {
+  forceMode?: "admin" | "clinician";
+}) => {
   const {
     role,
     isClinician,
@@ -43,7 +47,11 @@ export const Sidebar = () => {
     emergencySignOut();
   };
 
-  const isAdmin = role === "Admin";
+  // forceMode lets a page (e.g. the Demo Scorecard) render the sidebar exactly
+  // as a clinician (or admin) would see it, regardless of the signed-in user's
+  // actual role.
+  const isAdmin = forceMode ? forceMode === "admin" : role === "Admin";
+  const isDemoClinician = forceMode === "clinician";
 
   const adminNavItems = [
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -257,21 +265,21 @@ export const Sidebar = () => {
       <div className="p-4 border-t border-border bg-background/50 space-y-3">
         <div className="flex items-center gap-2.5 px-2">
           <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs uppercase">
-            {(userName || userEmail || "U").charAt(0)}
+            {(isDemoClinician ? "D" : userName || userEmail || "U").charAt(0)}
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold truncate text-foreground">
-              {userName || "User"}
+              {isDemoClinician ? "Demo Clinician" : userName || "User"}
             </p>
             <p className="text-[11px] text-muted-foreground truncate">
-              {userEmail}
+              {isDemoClinician ? "demo@cactscounseling.com" : userEmail}
             </p>
           </div>
           <Badge
             variant="outline"
             className="text-[10px] uppercase font-bold px-1.5 py-0.2 shrink-0"
           >
-            {role}
+            {isDemoClinician ? "Clinician" : role}
           </Badge>
         </div>
 
@@ -279,8 +287,9 @@ export const Sidebar = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={handleSignOut}
-            className="h-8 w-full text-xs font-normal border-border text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={isDemoClinician ? () => {} : handleSignOut}
+            disabled={isDemoClinician}
+            className="h-8 w-full text-xs font-normal border-border text-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <LogOut className="h-3.5 w-3.5 mr-1" />
             Sign Out

@@ -311,7 +311,7 @@ export default function DemoScorecard() {
 
       {/* Weekly Schedule & Hourly Availability */}
       {profile.daySchedule && Object.keys(profile.daySchedule).length > 0 && (
-        <Card>
+        <Card id="weekly-availability" className="scroll-mt-24">
           <CardHeader>
             <CardTitle>Weekly Schedule & Hourly Availability</CardTitle>
             <CardDescription>
@@ -472,7 +472,7 @@ export default function DemoScorecard() {
       )}
 
       {/* Time Off Request Assistant (demo) */}
-      <div className="no-print">
+      <div className="no-print" id="time-off-requests" data-pto-anchor>
         <TimeOffAssistant
           context={{
             clinician_name: profile.name,
@@ -529,7 +529,7 @@ export default function DemoScorecard() {
       </div>
 
       {/* Monthly Breakdown */}
-      <Card>
+      <Card id="monthly-breakdown" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>Monthly Breakdown</CardTitle>
           <CardDescription>
