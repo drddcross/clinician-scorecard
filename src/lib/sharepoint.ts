@@ -11,13 +11,12 @@ let listIdsCache: Record<string, string> = {};
 let allListsCache: any[] | null = null;
 let allListsPromise: Promise<any[]> | null = null;
 
-export async function getAccessToken(): Promise<string> {
+async function acquireTokenWithTimeout(timeoutMs: number): Promise<string> {
   const account = msalInstance.getActiveAccount();
   if (!account) {
     throw new Error("No active account! Verify a user has been signed in.");
   }
 
-  // 10-second timeout for token acquisition — prevents hanging on slow auth
   const tokenPromise = msalInstance.acquireTokenSilent({
     ...loginRequest,
     account,
@@ -25,13 +24,32 @@ export async function getAccessToken(): Promise<string> {
 
   const timeoutPromise = new Promise<never>((_, reject) =>
     setTimeout(
-      () => reject(new Error("Token acquisition timed out after 10s")),
-      10000,
+      () =>
+        reject(
+          new Error(`Token acquisition timed out after ${timeoutMs / 1000}s`),
+        ),
+      timeoutMs,
     ),
   );
 
   const response = await Promise.race([tokenPromise, timeoutPromise]);
   return response.accessToken;
+}
+
+export async function getAccessToken(): Promise<string> {
+  // Try silent acquisition with a generous 30s timeout. If it times out
+  // (common right after a fresh sign-in when MSAL's cache is still warming),
+  // retry once before giving up — this prevents spurious "0 re-synced, N
+  // failed" errors on uploads.
+  try {
+    return await acquireTokenWithTimeout(30000);
+  } catch (e: any) {
+    if (e?.message?.includes("timed out")) {
+      console.warn("[getAccessToken] First attempt timed out, retrying...");
+      return await acquireTokenWithTimeout(30000);
+    }
+    throw e;
+  }
 }
 
 // Timeout wrapper for fetch — prevents Graph API calls from hanging forever
