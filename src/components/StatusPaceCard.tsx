@@ -152,6 +152,14 @@ export function StatusPaceCard({
           ) : (
             <>
               <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
+                <span className="font-medium text-sm">
+                  Original Pace (Req / 48)
+                </span>
+                <span className="text-lg font-bold">
+                  {((stats.effectiveReq || 0) / 48).toFixed(1)}
+                </span>
+              </div>
+              <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
                 <span className="font-medium text-sm">Visits per Week</span>
                 <span className="text-lg font-bold">
                   {(stats.visitsPerWeekNeeded || 0).toFixed(1)}
