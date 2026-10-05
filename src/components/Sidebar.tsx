@@ -19,6 +19,7 @@ import {
   Settings,
   Presentation,
   Sparkles,
+  CalendarDays,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +53,7 @@ export const Sidebar = () => {
       icon: CalendarCheck,
     },
     { label: "Attendance Reports", href: "/admin?tab=reports", icon: FileText },
+    { label: "Calendar", href: "/calendar", icon: CalendarDays },
   ];
 
   // If admin is also a clinician, add "My Scorecard" link at the top
@@ -65,6 +67,7 @@ export const Sidebar = () => {
 
   const clinicianNavItems = [
     { label: "My Scorecard", href: "/", icon: LayoutDashboard },
+    { label: "Calendar", href: "/calendar", icon: CalendarDays },
   ];
 
   if (isClinician && isAdmin) {
