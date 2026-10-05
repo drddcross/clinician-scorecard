@@ -18,6 +18,10 @@ import AdminDashboard from "./pages/AdminDashboard";
 import DemoScorecard from "./pages/DemoScorecard";
 import YearSetupPage from "./pages/YearSetupPage";
 import CalendarPage from "./pages/CalendarPage";
+import WeeklyHoursPage from "./pages/WeeklyHoursPage";
+import MonthlyBreakdownPage from "./pages/MonthlyBreakdownPage";
+import TimeOffPage from "./pages/TimeOffPage";
+import PtoBalancePage from "./pages/PtoBalancePage";
 import NotFound from "./pages/NotFound";
 
 const ProtectedRoute = ({
@@ -150,6 +154,46 @@ const AppRoutes = () => {
           <ProtectedRoute>
             <Layout>
               <CalendarPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/weekly-hours"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <WeeklyHoursPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/monthly-breakdown"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <MonthlyBreakdownPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/time-off"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <TimeOffPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pto-balance"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <PtoBalancePage />
             </Layout>
           </ProtectedRoute>
         }

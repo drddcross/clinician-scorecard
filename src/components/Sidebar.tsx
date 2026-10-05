@@ -78,22 +78,22 @@ export const Sidebar = ({
     { label: "My Scorecard", href: "/", icon: LayoutDashboard },
     {
       label: "Weekly Hours & Availability",
-      href: "/#weekly-availability",
+      href: "/weekly-hours",
       icon: CalendarDays,
     },
     {
       label: "Monthly Breakdown",
-      href: "/#monthly-breakdown",
+      href: "/monthly-breakdown",
       icon: FileText,
     },
     {
       label: "Time-Off Requests",
-      href: "/#time-off-requests",
+      href: "/time-off",
       icon: CalendarCheck,
     },
     {
       label: "PTO Balance",
-      href: "/#pto-balance",
+      href: "/pto-balance",
       icon: Award,
     },
   ];
