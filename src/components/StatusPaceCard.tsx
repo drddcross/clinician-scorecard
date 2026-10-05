@@ -24,6 +24,7 @@ interface StatusPaceCardProps {
   isPartTime: boolean;
   clinicianLogs: MonthlyVisitLog[];
   fyBounds: { name: string; startDate: Date; endDate: Date };
+  standardRequirement: number;
 }
 
 export function StatusPaceCard({
@@ -32,6 +33,7 @@ export function StatusPaceCard({
   isPartTime,
   clinicianLogs,
   fyBounds,
+  standardRequirement,
 }: StatusPaceCardProps) {
   const getStatusBadge = () => {
     const displayStatus =
@@ -156,7 +158,7 @@ export function StatusPaceCard({
                   Original Pace (Req / 48)
                 </span>
                 <span className="text-lg font-bold">
-                  {((stats.effectiveReq || 0) / 48).toFixed(1)}
+                  {(standardRequirement / 48).toFixed(1)}
                 </span>
               </div>
               <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">

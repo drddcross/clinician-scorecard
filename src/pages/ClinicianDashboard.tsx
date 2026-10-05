@@ -459,6 +459,7 @@ export default function ClinicianDashboard() {
           isPartTime={isPartTime}
           clinicianLogs={clinicianLogs}
           fyBounds={fyBounds}
+          standardRequirement={safeSettings.standardRequirement}
         />
         <Card>
           <CardHeader>
