@@ -554,7 +554,7 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
       >
         <AlertDialogContent className="bg-white dark:bg-card max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+            <AlertDialogTitle className="flex items-center gap-2 text-success">
               <AlertTriangle className="w-5 h-5" />
               Unpaid Leave Notice
             </AlertDialogTitle>
@@ -562,7 +562,7 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
               <span className="block">
                 Your request has been submitted for approval. Because your
                 balance would drop below the -40 hour borrowing limit,{" "}
-                <strong className="text-amber-600 dark:text-amber-400">
+                <strong className="text-success">
                   {unpaidNotice?.deniedHours} hour
                   {unpaidNotice?.deniedHours !== 1 ? "s" : ""} of this leave
                   will be unpaid
@@ -577,7 +577,7 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction
-              className="bg-amber-600 hover:bg-amber-700 text-white"
+              className="bg-success hover:bg-success/90 text-white"
               onClick={() => setUnpaidNotice(null)}
             >
               I Acknowledge
