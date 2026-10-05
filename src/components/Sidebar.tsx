@@ -20,6 +20,7 @@ import {
   Presentation,
   Sparkles,
   CalendarDays,
+  Award,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -67,7 +68,26 @@ export const Sidebar = () => {
 
   const clinicianNavItems = [
     { label: "My Scorecard", href: "/", icon: LayoutDashboard },
-    { label: "Calendar", href: "/calendar", icon: CalendarDays },
+    {
+      label: "Weekly Hours & Availability",
+      href: "/#weekly-availability",
+      icon: CalendarDays,
+    },
+    {
+      label: "Monthly Breakdown",
+      href: "/#monthly-breakdown",
+      icon: FileText,
+    },
+    {
+      label: "Time-Off Requests",
+      href: "/#time-off-requests",
+      icon: CalendarCheck,
+    },
+    {
+      label: "PTO Balance",
+      href: "/#pto-balance",
+      icon: Award,
+    },
   ];
 
   if (isClinician && isAdmin) {
@@ -81,6 +101,14 @@ export const Sidebar = () => {
   const navItems = isAdmin ? adminNavItems : clinicianNavItems;
 
   const isActive = (href: string) => {
+    // Hash anchor links (e.g. "/#weekly-availability") — active when on the
+    // scorecard route and the hash matches.
+    if (href.includes("#")) {
+      const [path, hash] = href.split("#");
+      return (
+        location.pathname === (path || "/") && location.hash === `#${hash}`
+      );
+    }
     if (href === "/") {
       return location.pathname === "/" && !location.search;
     }
@@ -141,12 +169,27 @@ export const Sidebar = () => {
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
+          const hash = item.href.includes("#") ? item.href.split("#")[1] : null;
+
+          const handleClick = () => {
+            setMobileOpen(false);
+            if (hash) {
+              // If already on the scorecard, just scroll; otherwise the route
+              // change + hash will trigger the scroll after render.
+              setTimeout(() => {
+                const el = document.getElementById(hash);
+                if (el) {
+                  el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+              }, 120);
+            }
+          };
 
           return (
             <Link
               key={item.href}
               to={item.href}
-              onClick={() => setMobileOpen(false)}
+              onClick={handleClick}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
                 active
                   ? "bg-primary text-primary-foreground font-semibold shadow-sm"

@@ -55,16 +55,10 @@ const ProtectedRoute = ({
 };
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
-  const { role, isClinician } = useUser();
-  // Pure clinicians get no sidebar — they land directly on their scorecard.
-  // Admins (and admin+clinician dual roles) keep the sidebar.
-  const isPureClinician = isClinician && role !== "Admin";
   return (
     <div className="min-h-screen bg-background flex flex-col lg:flex-row">
-      {!isPureClinician && <Sidebar />}
-      <main
-        className={`flex-1 min-w-0 transition-all duration-200 ${isPureClinician ? "" : "lg:pl-64"}`}
-      >
+      <Sidebar />
+      <main className="flex-1 lg:pl-64 min-w-0 transition-all duration-200">
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">{children}</div>
       </main>
     </div>

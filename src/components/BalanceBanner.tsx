@@ -26,7 +26,10 @@ export const BalanceBanner: React.FC<Props> = ({
   balancePercent,
 }) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <div
+      id="pto-balance"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 scroll-mt-24"
+    >
       {/* Carried Over (from previous fiscal year) */}
       <div className="p-3.5 rounded-xl border border-border bg-background/60 flex flex-col justify-between">
         <div className="flex items-center justify-between mb-1">

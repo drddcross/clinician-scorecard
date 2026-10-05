@@ -886,7 +886,7 @@ export default function ClinicianDashboard() {
 
       {/* Weekly Schedule & Hourly Availability */}
       {profile.daySchedule && Object.keys(profile.daySchedule).length > 0 && (
-        <Card>
+        <Card id="weekly-availability" className="scroll-mt-24">
           <CardHeader>
             <CardTitle>Weekly Schedule & Hourly Availability</CardTitle>
             <CardDescription>
@@ -1096,7 +1096,7 @@ export default function ClinicianDashboard() {
       {profile &&
         stats &&
         (settings.timeOffEnabled === true || effectiveRole === "Admin") && (
-          <div className="no-print">
+          <div className="no-print" id="time-off-requests" data-pto-anchor>
             <TimeOffAssistant
               context={{
                 clinician_name: profile.name,
@@ -1187,7 +1187,7 @@ export default function ClinicianDashboard() {
         )}
 
       {/* Monthly Breakdown */}
-      <Card>
+      <Card id="monthly-breakdown" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>Monthly Breakdown</CardTitle>
           <CardDescription>
