@@ -100,12 +100,14 @@ export function StatusPaceCard({
   })();
 
   // Original pace keeps exemptions (effectiveReq) but uses NO proration.
-  // Deficit per week = pace needed − original pace (positive = behind).
-  // Total deficit (year) = deficit per week × weeks remaining.
+  // diff per week = pace needed − original pace (positive = behind, negative = ahead).
+  // Total diff (year) = diff per week × weeks remaining.
   const requiredPace = (stats.effectiveReq || 0) / 48;
   const paceNeeded = stats.visitsPerWeekNeeded || 0;
-  const deficitPerWeek = paceNeeded - requiredPace;
-  const totalDeficit = deficitPerWeek * (stats.weeksRemaining || 0);
+  const diffPerWeek = paceNeeded - requiredPace;
+  const isBehind = diffPerWeek > 0;
+  const isAhead = diffPerWeek < 0;
+  const totalDiff = diffPerWeek * (stats.weeksRemaining || 0);
 
   return (
     <Card>
@@ -174,23 +176,31 @@ export function StatusPaceCard({
                 </span>
               </div>
               <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
-                <span className="font-medium text-sm">Deficit per Week</span>
+                <span className="font-medium text-sm">
+                  {isBehind
+                    ? "Deficit per Week"
+                    : isAhead
+                      ? "Surplus per Week"
+                      : "On Target"}
+                </span>
                 <span
-                  className={`text-lg font-bold ${deficitPerWeek > 0 ? "text-red-600" : "text-green-600"}`}
+                  className={`text-lg font-bold ${isBehind ? "text-red-600" : isAhead ? "text-green-600" : "text-muted-foreground"}`}
                 >
-                  {deficitPerWeek > 0 ? "+" : ""}
-                  {deficitPerWeek.toFixed(1)}
+                  {Math.abs(diffPerWeek).toFixed(1)}
                 </span>
               </div>
               <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
                 <span className="font-medium text-sm">
-                  Total Deficit (Year)
+                  {isBehind
+                    ? "Total Deficit (Year)"
+                    : isAhead
+                      ? "Total Surplus (Year)"
+                      : "On Target"}
                 </span>
                 <span
-                  className={`text-lg font-bold ${totalDeficit > 0 ? "text-red-600" : "text-green-600"}`}
+                  className={`text-lg font-bold ${isBehind ? "text-red-600" : isAhead ? "text-green-600" : "text-muted-foreground"}`}
                 >
-                  {totalDeficit > 0 ? "+" : ""}
-                  {totalDeficit.toFixed(1)}
+                  {Math.abs(totalDiff).toFixed(1)}
                 </span>
               </div>
             </>
