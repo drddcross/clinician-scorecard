@@ -9,6 +9,7 @@ import {
   loadSettingsAsync,
   loadCliniciansAsync,
   loadLogsAsync,
+  saveClinicianAsync,
   GlobalSettings,
   defaultSettings,
   ShortVisitMonthly,
@@ -37,6 +38,13 @@ import { computeYearEndCarryover } from "@/lib/yearSettings";
 import { AsOfDate } from "@/components/AsOfDate";
 import { ClinicianCalendarCard } from "@/components/ClinicianCalendarCard";
 import { StatusPaceCard } from "@/components/StatusPaceCard";
+import {
+  evaluateTimeOffRequest,
+  TimeOffContext,
+} from "@/lib/timeOffCalculator";
+import { entryTimeOffHours, TimeOffDateEntry } from "@/lib/timeOffTypes";
+import { BalanceBanner } from "@/components/BalanceBanner";
+import { TimeOffAdminSection } from "@/components/TimeOffAdminSection";
 
 export default function ClinicianDashboard() {
   const { role, userEmail, loginAsClinicianId } = useUser();
@@ -200,6 +208,88 @@ export default function ClinicianDashboard() {
       : 0;
 
   const isPartTime = profile.employmentType === "Part-Time";
+
+  // PTO balance context — mirrors useClinicianData so an admin viewing a
+  // specific clinician (/clinician/:id) can see their PTO balance cards.
+  const daysPerWeekWorked = (() => {
+    const wd = profile?.workingDays || {};
+    const count = Object.values(wd).filter(Boolean).length;
+    return count > 0 ? count : 5;
+  })();
+
+  const timeOffHoursTaken = (() => {
+    if (!profile || !stats) return 0;
+    const requiredPace = (stats.effectiveReq || 1014) / 48;
+    const hoursPerDay = requiredPace / daysPerWeekWorked;
+    const taken = (profile.timeOffTaken || []) as TimeOffDateEntry[];
+    return (
+      Math.round(
+        taken.reduce((sum, t) => sum + entryTimeOffHours(t, hoursPerDay), 0) *
+          10,
+      ) / 10
+    );
+  })();
+
+  const timeOffContext: TimeOffContext | null =
+    profile && stats
+      ? {
+          clinician_name: profile.name,
+          hire_date:
+            profile.hireDate && !isNaN(profile.hireDate.getTime())
+              ? format(profile.hireDate, "yyyy-MM-dd")
+              : format(new Date("2000-01-01"), "yyyy-MM-dd"),
+          today_date: format(currentDate, "yyyy-MM-dd"),
+          visits_completed: stats.totalEarned,
+          hours_worked_ytd: stats.totalEarnedFullFY ?? stats.totalEarned,
+          plawa_hours_used: ((profile.timeOffTaken || []) as TimeOffDateEntry[])
+            .filter((t) => t.source === "PLAWA")
+            .reduce(
+              (sum, t) =>
+                sum + (t.slots != null ? t.slots : t.type === "half" ? 4 : 8),
+              0,
+            ),
+          employer_pto_days_used: (
+            (profile.timeOffTaken || []) as TimeOffDateEntry[]
+          )
+            .filter((t) => t.source === "Employer PTO")
+            .reduce(
+              (sum, t) =>
+                sum +
+                (t.slots != null ? t.slots / 8 : t.type === "half" ? 0.5 : 1),
+              0,
+            ),
+          weeks_remaining: stats.weeksRemaining,
+          weeks_off_already_planned: 0,
+          annual_visit_target: stats.effectiveReq,
+          pace_needed: stats.visitsPerWeekNeeded ?? 0,
+          carryover_hours: carryover,
+          days_per_week_worked: daysPerWeekWorked,
+          time_off_hours_taken: timeOffHoursTaken,
+        }
+      : null;
+
+  const previewResult = timeOffContext
+    ? evaluateTimeOffRequest(timeOffContext, {
+        requested_hours: 0,
+        request_reason: null,
+      })
+    : null;
+
+  const balancePercent = previewResult
+    ? Math.max(
+        0,
+        Math.min(100, ((previewResult.available_balance + 40) / 160) * 100),
+      )
+    : 0;
+
+  const handleSaveTimeOffTaken = async (entries: any[]) => {
+    if (!profile) return;
+    const updated = { ...profile, timeOffTaken: entries };
+    await saveClinicianAsync(updated);
+    setClinicians((prev) =>
+      prev.map((c) => (c.id === profile.id ? updated : c)),
+    );
+  };
 
   const handlePrint = () => {
     window.print();
@@ -475,6 +565,33 @@ export default function ClinicianDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* PTO Balance — shown when an admin views a specific clinician */}
+      {id && !isPartTime && previewResult && timeOffContext && (
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight">PTO Balance</h2>
+            <p className="text-muted-foreground text-sm mt-1">
+              Blended PTO balance — carryover, accrued clinical hours, pace
+              impact, time off taken, and available balance.
+            </p>
+          </div>
+          <BalanceBanner
+            previewResult={previewResult}
+            context={timeOffContext}
+            timeOffTakenCount={(profile.timeOffTaken || []).length}
+            balancePercent={balancePercent}
+          />
+          {effectiveRole === "Admin" && (
+            <TimeOffAdminSection
+              timeOffTaken={(profile.timeOffTaken || []) as TimeOffDateEntry[]}
+              onSaveTimeOffTaken={handleSaveTimeOffTaken}
+              daySchedule={profile.daySchedule}
+              showAdminAdd
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
