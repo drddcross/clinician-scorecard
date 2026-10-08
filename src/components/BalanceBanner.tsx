@@ -31,7 +31,7 @@ export const BalanceBanner: React.FC<Props> = ({
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 scroll-mt-24"
     >
       {/* Carried Over (from previous fiscal year) */}
-      <div className="p-3.5 rounded-xl border border-border bg-background/60 flex flex-col justify-between">
+      <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-indigo-500" /> Carried Over
@@ -63,7 +63,7 @@ export const BalanceBanner: React.FC<Props> = ({
       </div>
 
       {/* Clinical Hours Accrued */}
-      <div className="p-3.5 rounded-xl border border-border bg-background/60 flex flex-col justify-between">
+      <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-blue-500" /> Clinical Hours
@@ -85,7 +85,7 @@ export const BalanceBanner: React.FC<Props> = ({
       </div>
 
       {/* Pace Impact */}
-      <div className="p-3.5 rounded-xl border border-border bg-background/60 flex flex-col justify-between">
+      <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-purple-500" /> Pace Impact
@@ -123,7 +123,7 @@ export const BalanceBanner: React.FC<Props> = ({
       </div>
 
       {/* Time Off Already Taken */}
-      <div className="p-3.5 rounded-xl border border-border bg-background/60 flex flex-col justify-between">
+      <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <CalendarDays className="w-3.5 h-3.5 text-amber-500" /> Time Off
@@ -152,7 +152,7 @@ export const BalanceBanner: React.FC<Props> = ({
       </div>
 
       {/* Available Balance */}
-      <div className="p-3.5 rounded-xl border border-border bg-background/60 flex flex-col justify-between">
+      <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-emerald-500" /> Available Balance

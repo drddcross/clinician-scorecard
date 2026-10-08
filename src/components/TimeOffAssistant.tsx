@@ -355,7 +355,7 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
                 <p>• 2 weeks (14 days) minimum notice required</p>
                 <p>• Only days with appointment slots are selectable</p>
               </div>
-              <div className="rounded-xl border border-border bg-background/60 p-2 flex justify-center">
+              <div className="rounded-xl border border-border bg-card shadow-sm p-2 flex justify-center">
                 <CalendarPicker
                   mode="single"
                   month={calendarMonth}
@@ -398,7 +398,7 @@ export const TimeOffAssistant: React.FC<TimeOffAssistantProps> = ({
                       return (
                         <div
                           key={sd.date.toISOString()}
-                          className="p-2.5 rounded-lg border border-border bg-background/60 space-y-2"
+                          className="p-2.5 rounded-lg border border-border bg-card shadow-sm space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">

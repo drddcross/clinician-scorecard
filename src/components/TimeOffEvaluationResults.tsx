@@ -134,7 +134,7 @@ export const TimeOffEvaluationResults: React.FC<Props> = ({
 
       {/* BLENDED BALANCE BREAKDOWN */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl border border-border bg-background/50 space-y-3">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm space-y-3">
           <div className="flex items-center justify-between border-b border-border/40 pb-2">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-blue-500" />
@@ -209,7 +209,7 @@ export const TimeOffEvaluationResults: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-border bg-background/50 space-y-3">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm space-y-3">
           <div className="flex items-center justify-between border-b border-border/40 pb-2">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-purple-500" />
