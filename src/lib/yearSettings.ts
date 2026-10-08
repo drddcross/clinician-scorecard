@@ -116,6 +116,14 @@ export function computeYearEndCarryover(
   if (profile.employmentType === "Part-Time") {
     return { carryover_hours: 0, carryover_year: priorYear };
   }
+  // Carryover only applies once the calendar-year fiscal system has a
+  // complete prior year. 2026 is the first calendar-year fiscal year, so its
+  // ending balance first carries into 2027. There is no carryover from 2025
+  // (which ran under the prior Dec 1–Nov 30 fiscal year).
+  const FIRST_CARRYOVER_YEAR = 2027;
+  if (currentYear < FIRST_CARRYOVER_YEAR) {
+    return { carryover_hours: 0, carryover_year: priorYear };
+  }
   const priorSettings = getEffectiveSettings(baseSettings, priorYear, yearly);
   const accrualRate = priorSettings.ptoAccrualRate || DEFAULT_PTO_ACCRUAL_RATE;
   const floor = priorSettings.borrowingFloor ?? DEFAULT_BORROWING_FLOOR;
