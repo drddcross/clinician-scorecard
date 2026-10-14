@@ -10,6 +10,19 @@ import {
   format,
 } from "date-fns";
 import { parseLocalDate } from "./utils";
+// Proration logic lives in ./proration.ts; imported for local use + re-exported.
+import {
+  getProrationStartDate,
+  getProbationStartDate,
+  getProratedRequirement,
+  getRampUpEndDate,
+} from "./proration";
+export {
+  getProrationStartDate,
+  getProbationStartDate,
+  getProratedRequirement,
+  getRampUpEndDate,
+} from "./proration";
 
 export interface ShortVisitDetail {
   id: string;
@@ -1570,34 +1583,6 @@ export async function deleteTimeOffRequestAsync(id: string) {
   }
 }
 
-// Helper: For new hires, the proration start date is exactly 3 calendar months
-// after their hire date, on the same day of the month.
-// e.g., hired Jan 15 → 3 months later is Apr 15 → start counting from Apr 15.
-function getProbationStartDate(hireDate: Date): Date {
-  return addMonths(hireDate, 3);
-}
-
-// Helper: Get the proration start date for a clinician.
-// Established employees (hired before the fiscal year) count from Jan 1 — no ramp-up.
-// Only NEW employees get a ramp-up: they count from their probation start date
-// (exactly 3 calendar months after their hire date).
-function getProrationStartDate(
-  profile: ClinicianProfile,
-  currentDate: Date = new Date(),
-): Date {
-  const { startDate } = getCurrentFiscalYearBounds(currentDate);
-  const hireDate = startOfDay(profile.hireDate);
-
-  // Established employee (hired before this FY): count from Jan 1.
-  if (isBefore(hireDate, startDate)) {
-    return startDate;
-  }
-
-  // New hire (including part-timers hired mid-year): count from probation start.
-  // For part-timers hired mid-year, probation start is still the right baseline.
-  return getProbationStartDate(hireDate);
-}
-
 // 1. Fiscal Year (calendar year: Jan 1 – Dec 31)
 export function getCurrentFiscalYearBounds(currentDate: Date = new Date()) {
   const year = currentDate.getFullYear();
@@ -1622,33 +1607,6 @@ export function getEffectiveRequirement(
   return Math.max(0, baseRequirement - (profile.exemptHours || 0) * 48);
 }
 
-// 2. Proration for Hire Date
-export function getProratedRequirement(
-  profile: ClinicianProfile,
-  currentDate: Date = new Date(),
-  settings: GlobalSettings,
-): number {
-  const effectiveReq = getEffectiveRequirement(profile, settings);
-  const { startDate, endDate } = getCurrentFiscalYearBounds(currentDate);
-  const hireDate = startOfDay(profile.hireDate);
-
-  if (isAfter(hireDate, endDate)) {
-    return 0; // Hired after FY ends
-  }
-
-  const prorationStartDate = getProrationStartDate(profile, currentDate);
-
-  if (isAfter(prorationStartDate, endDate)) {
-    return 0;
-  }
-
-  // Weeks remaining in fiscal year from proration start date
-  const daysRemaining = differenceInDays(endDate, prorationStartDate) + 1;
-  const weeksRemaining = daysRemaining / 7;
-
-  return Math.round(effectiveReq * (weeksRemaining / 52));
-}
-
 // 3. 90-Day Ramp Period / Grace Period
 export function getOnboardingStatus(
   profile: ClinicianProfile,
@@ -1671,28 +1629,6 @@ export function getOnboardingStatus(
   const isOnboarding = isBefore(currentDate, onboardingEndDate);
 
   return { isOnboarding, onboardingEndDate };
-}
-
-// 3b. Ramp-up period: for established employees, Dec 1 → Feb 28/29 (before Mar 1).
-// For new hires, the period from FY start through the day before their probation start date.
-// Part-timers have NO ramp-up period.
-export function getRampUpEndDate(
-  profile: ClinicianProfile,
-  currentDate: Date = new Date(),
-): Date {
-  const { startDate } = getCurrentFiscalYearBounds(currentDate);
-  const hireDate = startOfDay(profile.hireDate);
-
-  // Only NEW employees have a ramp-up period.
-  // Established employees (hired before this FY) have NO ramp-up —
-  // ramp-up end is set before the FY start so earnedDuringRampUp = 0.
-  if (isBefore(hireDate, startDate)) {
-    return addDays(startDate, -1); // day before Jan 1 → no ramp-up
-  }
-
-  // New hire (full- or part-time): ramp-up ends the day before probation start
-  const probStart = getProbationStartDate(hireDate);
-  return addDays(probStart, -1);
 }
 
 // 4. Total Earned — Full Fiscal Year (Jan 1 - Dec 31)

@@ -1,0 +1,89 @@
+// Proration logic extracted into a focused module so calculations.ts stays
+// maintainable. All functions here are re-exported from calculations.ts.
+import {
+  differenceInDays,
+  addMonths,
+  addDays,
+  isBefore,
+  isAfter,
+  startOfDay,
+} from "date-fns";
+import type { ClinicianProfile, GlobalSettings } from "./calculations";
+import {
+  getCurrentFiscalYearBounds,
+  getEffectiveRequirement,
+} from "./calculations";
+
+// Helper: For new hires, the proration start date is exactly 3 calendar months
+// after their hire date, on the same day of the month.
+export function getProbationStartDate(hireDate: Date): Date {
+  return addMonths(hireDate, 3);
+}
+
+// Helper: Get the proration start date for a clinician.
+// Established employees (hired before the fiscal year) count from Jan 1 — no ramp-up.
+// Only NEW employees get a ramp-up: they count from their probation start date
+// (exactly 3 calendar months after their hire date).
+export function getProrationStartDate(
+  profile: ClinicianProfile,
+  currentDate: Date = new Date(),
+): Date {
+  const { startDate } = getCurrentFiscalYearBounds(currentDate);
+  const hireDate = startOfDay(profile.hireDate);
+
+  // Established employee (hired before this FY): count from Jan 1.
+  if (isBefore(hireDate, startDate)) {
+    return startDate;
+  }
+
+  // New hire (including part-timers hired mid-year): count from probation start.
+  return getProbationStartDate(hireDate);
+}
+
+// Prorated requirement for the fiscal year.
+// Uses a day-based fraction (days worked ÷ total days in FY) instead of
+// weeks/52, which caused a ~0.3% overshoot that inflated established
+// employees' requirements above the annual target (e.g. 1200 → 1203).
+export function getProratedRequirement(
+  profile: ClinicianProfile,
+  currentDate: Date = new Date(),
+  settings: GlobalSettings,
+): number {
+  const effectiveReq = getEffectiveRequirement(profile, settings);
+  const { startDate, endDate } = getCurrentFiscalYearBounds(currentDate);
+  const hireDate = startOfDay(profile.hireDate);
+
+  if (isAfter(hireDate, endDate)) {
+    return 0; // Hired after FY ends
+  }
+
+  const prorationStartDate = getProrationStartDate(profile, currentDate);
+
+  if (isAfter(prorationStartDate, endDate)) {
+    return 0;
+  }
+
+  // Day-based proration fraction, capped at 100%.
+  const daysInFY = differenceInDays(endDate, startDate) + 1;
+  const daysRemaining = differenceInDays(endDate, prorationStartDate) + 1;
+  const fraction = Math.min(1, daysRemaining / daysInFY);
+
+  return Math.round(effectiveReq * fraction);
+}
+
+// Ramp-up end date: only new employees have a ramp-up period.
+// Established employees (hired before this FY) have NO ramp-up.
+export function getRampUpEndDate(
+  profile: ClinicianProfile,
+  currentDate: Date = new Date(),
+): Date {
+  const { startDate } = getCurrentFiscalYearBounds(currentDate);
+  const hireDate = startOfDay(profile.hireDate);
+
+  if (isBefore(hireDate, startDate)) {
+    return addDays(startDate, -1); // day before Jan 1 → no ramp-up
+  }
+
+  const probStart = getProbationStartDate(hireDate);
+  return addDays(probStart, -1);
+}
