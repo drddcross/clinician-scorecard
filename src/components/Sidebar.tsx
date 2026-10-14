@@ -64,6 +64,7 @@ export const Sidebar = ({
       icon: CalendarCheck,
     },
     { label: "Attendance Reports", href: "/admin?tab=reports", icon: FileText },
+    { label: "Monthly Summary", href: "/monthly-summary", icon: History },
     { label: "Calendar", href: "/calendar", icon: CalendarDays },
   ];
 
