@@ -109,10 +109,16 @@ export function StatusPaceCard({
   })();
 
   // Weekly visit average based on the selected range.
+  // "Since Ramp-Up" is only offered if the clinician actually had a ramp
+  // period in this calendar year — i.e. their proration start date falls
+  // after the fiscal year start (Jan 1). If proration starts on Jan 1
+  // there is no ramp period, so only "Full Year" is shown.
   const rampUpStart = getProrationStartDate(profile, new Date());
+  const hasRampPeriod = rampUpStart.getTime() > fyBounds.startDate.getTime();
   const avgFullYear = avgVisitsPerWeek(clinicianLogs, fyBounds.startDate);
   const avgSinceRampUp = avgVisitsPerWeek(clinicianLogs, rampUpStart);
-  const displayAvg = avgRange === "full-year" ? avgFullYear : avgSinceRampUp;
+  const displayAvg =
+    hasRampPeriod && avgRange === "since-rampup" ? avgSinceRampUp : avgFullYear;
   const rampUpLabel = format(rampUpStart, "MMM d, yyyy");
 
   // Original pace keeps exemptions (effectiveReq) but uses NO proration.
@@ -163,36 +169,42 @@ export function StatusPaceCard({
             <h4 className="text-sm font-semibold text-muted-foreground">
               Weekly Visit Average
             </h4>
-            <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
-              <button
-                type="button"
-                onClick={() => setAvgRange("full-year")}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                  avgRange === "full-year"
-                    ? "bg-background shadow-sm text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Full Year
-              </button>
-              <button
-                type="button"
-                onClick={() => setAvgRange("since-rampup")}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                  avgRange === "since-rampup"
-                    ? "bg-background shadow-sm text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Since Ramp-Up
-              </button>
-            </div>
+            {hasRampPeriod ? (
+              <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setAvgRange("full-year")}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                    avgRange === "full-year"
+                      ? "bg-background shadow-sm text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Full Year
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAvgRange("since-rampup")}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                    avgRange === "since-rampup"
+                      ? "bg-background shadow-sm text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Since Ramp-Up
+                </button>
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                No ramp period this year
+              </span>
+            )}
           </div>
           <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
             <span className="font-medium text-sm">
-              {avgRange === "full-year"
-                ? `Avg / Week (since ${format(fyBounds.startDate, "MMM d")})`
-                : `Avg / Week (since ${rampUpLabel})`}
+              {hasRampPeriod && avgRange === "since-rampup"
+                ? `Avg / Week (since ${rampUpLabel})`
+                : `Avg / Week (since ${format(fyBounds.startDate, "MMM d")})`}
             </span>
             <span className="text-lg font-bold">{displayAvg.toFixed(1)}</span>
           </div>
