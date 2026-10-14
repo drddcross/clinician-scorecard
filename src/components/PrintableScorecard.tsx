@@ -7,8 +7,8 @@ import type {
   MonthlyVisitLog,
   GlobalSettings,
 } from "@/lib/calculations";
-import { getProrationStartDate } from "@/lib/calculations";
-import { avgVisitsPerWeek } from "@/lib/avgVisits";
+import { computePrintableCalc } from "@/lib/printableScorecardCalc";
+import { PrintablePaceSummary } from "@/components/PrintablePaceSummary";
 
 interface PrintableScorecardProps {
   profile: ClinicianProfile;
@@ -120,29 +120,15 @@ export function PrintableScorecard({
   availableBalance = null,
   timeOffHoursTaken = 0,
 }: PrintableScorecardProps) {
-  const asOfDate = (() => {
-    let d: Date;
-    if (reportEndDate && !isNaN(reportEndDate.getTime())) {
-      d = new Date(reportEndDate);
-    } else {
-      d = new Date(currentDate.getFullYear(), currentDate.getMonth(), 0);
-    }
-    const now = new Date();
-    if (d.getTime() > now.getTime()) d = new Date(now);
-    return d;
-  })();
-
-  const rampUpStart = getProrationStartDate(profile, currentDate);
-  const hasRampPeriod = rampUpStart.getTime() > fyBounds.startDate.getTime();
-  const avgFullYear = avgVisitsPerWeek(clinicianLogs, fyBounds.startDate);
-  const avgSinceRampUp = avgVisitsPerWeek(clinicianLogs, rampUpStart);
-
-  const requiredPace = (stats.effectiveReq || 0) / 48;
-  const paceNeeded = stats.visitsPerWeekNeeded || 0;
-  const diffPerWeek = paceNeeded - requiredPace;
-  const isBehind = diffPerWeek > 0;
-  const isAhead = diffPerWeek < 0;
-  const totalDiff = diffPerWeek * (stats.weeksRemaining || 0);
+  const calc = computePrintableCalc(
+    profile,
+    stats,
+    clinicianLogs,
+    fyBounds,
+    reportEndDate,
+    currentDate,
+  );
+  const { asOfDate, avgFullYear } = calc;
 
   const statusLabel = (() => {
     const s = stats.status;
@@ -490,235 +476,7 @@ export function PrintableScorecard({
       >
         {isPartTime ? "Weekly Pace Summary" : "Pace Summary"}
       </div>
-      <table
-        style={{
-          width: "100%",
-          borderCollapse: "collapse",
-          marginBottom: "18px",
-          fontSize: "12px",
-        }}
-      >
-        <tbody>
-          {isPartTime ? (
-            <>
-              <tr>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    fontWeight: 600,
-                  }}
-                >
-                  Minimum / Week
-                </td>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    textAlign: "right",
-                    fontWeight: 700,
-                    color: BRAND_GREEN,
-                  }}
-                >
-                  8
-                </td>
-              </tr>
-              <tr>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    fontWeight: 600,
-                  }}
-                >
-                  Maximum / Week
-                </td>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    textAlign: "right",
-                    fontWeight: 700,
-                    color: "#b91c1c",
-                  }}
-                >
-                  16
-                </td>
-              </tr>
-              <tr>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    fontWeight: 600,
-                  }}
-                >
-                  Your Average / Week
-                </td>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    textAlign: "right",
-                    fontWeight: 700,
-                  }}
-                >
-                  {avgFullYear.toFixed(1)}
-                </td>
-              </tr>
-            </>
-          ) : (
-            <>
-              <tr>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    fontWeight: 600,
-                  }}
-                >
-                  Original Pace (Req / 48)
-                </td>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    textAlign: "right",
-                    fontWeight: 700,
-                  }}
-                >
-                  {requiredPace.toFixed(1)}
-                </td>
-              </tr>
-              <tr>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    fontWeight: 600,
-                  }}
-                >
-                  Visits per Week Needed
-                </td>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    textAlign: "right",
-                    fontWeight: 700,
-                  }}
-                >
-                  {paceNeeded.toFixed(1)}
-                </td>
-              </tr>
-              <tr>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    fontWeight: 600,
-                  }}
-                >
-                  {isBehind
-                    ? "Deficit per Week"
-                    : isAhead
-                      ? "Surplus per Week"
-                      : "On Target"}
-                </td>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    textAlign: "right",
-                    fontWeight: 700,
-                    color: isBehind
-                      ? "#b91c1c"
-                      : isAhead
-                        ? BRAND_GREEN
-                        : "#6b7a66",
-                  }}
-                >
-                  {Math.abs(diffPerWeek).toFixed(1)}
-                </td>
-              </tr>
-              <tr>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    fontWeight: 600,
-                  }}
-                >
-                  {isBehind
-                    ? "Total Deficit (Year)"
-                    : isAhead
-                      ? "Total Surplus (Year)"
-                      : "On Target"}
-                </td>
-                <td
-                  style={{
-                    padding: "6px 14px",
-                    border: `1px solid ${BRAND_TINT}`,
-                    textAlign: "right",
-                    fontWeight: 700,
-                    color: isBehind
-                      ? "#b91c1c"
-                      : isAhead
-                        ? BRAND_GREEN
-                        : "#6b7a66",
-                  }}
-                >
-                  {Math.abs(totalDiff).toFixed(1)}
-                </td>
-              </tr>
-            </>
-          )}
-          <tr>
-            <td
-              style={{
-                padding: "6px 14px",
-                border: `1px solid ${BRAND_TINT}`,
-                fontWeight: 600,
-              }}
-            >
-              Weekly Visit Avg{hasRampPeriod ? " (Full Year)" : ""}
-            </td>
-            <td
-              style={{
-                padding: "6px 14px",
-                border: `1px solid ${BRAND_TINT}`,
-                textAlign: "right",
-                fontWeight: 700,
-              }}
-            >
-              {avgFullYear.toFixed(1)}
-            </td>
-          </tr>
-          {hasRampPeriod && (
-            <tr>
-              <td
-                style={{
-                  padding: "6px 14px",
-                  border: `1px solid ${BRAND_TINT}`,
-                  fontWeight: 600,
-                }}
-              >
-                Weekly Visit Avg (Since Ramp-up)
-              </td>
-              <td
-                style={{
-                  padding: "6px 14px",
-                  border: `1px solid ${BRAND_TINT}`,
-                  textAlign: "right",
-                  fontWeight: 700,
-                }}
-              >
-                {avgSinceRampUp.toFixed(1)}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <PrintablePaceSummary calc={calc} isPartTime={isPartTime} />
 
       {/* ── PTO balance (full-time only, if available) ── */}
       {!isPartTime && availableBalance != null && (

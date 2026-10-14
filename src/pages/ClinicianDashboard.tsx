@@ -576,6 +576,7 @@ export default function ClinicianDashboard() {
             isPartTime={isPartTime}
             clinicianLogs={clinicianLogs}
             fyBounds={fyBounds}
+            reportEndDate={reportEndDate}
           />
           <Card>
             <CardHeader>

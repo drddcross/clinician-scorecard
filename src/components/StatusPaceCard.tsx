@@ -21,7 +21,7 @@ import {
   getProrationStartDate,
   type getClinicianStats,
 } from "@/lib/calculations";
-import { avgVisitsPerWeek } from "@/lib/avgVisits";
+import { avgVisitsPerWeek, weeklyAppointmentsAvg } from "@/lib/avgVisits";
 
 interface StatusPaceCardProps {
   profile: ClinicianProfile;
@@ -29,6 +29,7 @@ interface StatusPaceCardProps {
   isPartTime: boolean;
   clinicianLogs: MonthlyVisitLog[];
   fyBounds: { name: string; startDate: Date; endDate: Date };
+  reportEndDate?: Date | null;
 }
 
 export function StatusPaceCard({
@@ -37,6 +38,7 @@ export function StatusPaceCard({
   isPartTime,
   clinicianLogs,
   fyBounds,
+  reportEndDate,
 }: StatusPaceCardProps) {
   const [avgRange, setAvgRange] = useState<"full-year" | "since-rampup">(
     "full-year",
@@ -120,6 +122,20 @@ export function StatusPaceCard({
   const displayAvg =
     hasRampPeriod && avgRange === "since-rampup" ? avgSinceRampUp : avgFullYear;
   const rampUpLabel = format(rampUpStart, "MMM d, yyyy");
+
+  // Weekly appointments = total visits of ALL statuses across uploaded reports
+  // divided by weeks from fiscal-year start to the latest report end date.
+  const asOfDate = (() => {
+    if (reportEndDate && !isNaN(reportEndDate.getTime())) return reportEndDate;
+    const now = new Date();
+    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+    return lastMonthEnd;
+  })();
+  const weeklyAppts = weeklyAppointmentsAvg(
+    clinicianLogs,
+    fyBounds.startDate,
+    asOfDate,
+  );
 
   // Original pace keeps exemptions (effectiveReq) but uses NO proration.
   // diff per week = pace needed − original pace (positive = behind, negative = ahead).
@@ -207,6 +223,12 @@ export function StatusPaceCard({
                 : `Avg / Week (since ${format(fyBounds.startDate, "MMM d")})`}
             </span>
             <span className="text-lg font-bold">{displayAvg.toFixed(1)}</span>
+          </div>
+          <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
+            <span className="font-medium text-sm">
+              Weekly Appointments (all statuses)
+            </span>
+            <span className="text-lg font-bold">{weeklyAppts.toFixed(1)}</span>
           </div>
         </div>
 

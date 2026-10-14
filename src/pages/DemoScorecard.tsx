@@ -318,6 +318,7 @@ export default function DemoScorecard() {
             isPartTime={isPartTime}
             clinicianLogs={logs}
             fyBounds={fyBounds}
+            reportEndDate={null}
           />
           <Card>
             <CardHeader>
