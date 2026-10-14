@@ -123,19 +123,26 @@ export function StatusPaceCard({
     hasRampPeriod && avgRange === "since-rampup" ? avgSinceRampUp : avgFullYear;
   const rampUpLabel = format(rampUpStart, "MMM d, yyyy");
 
-  // Weekly appointments = total visits of ALL statuses across uploaded reports
-  // divided by weeks from fiscal-year start to the latest report end date.
+  // Weekly appointments = total visits across uploaded reports divided by weeks
+  // from the selected start date to the latest report end date ("as of" date).
   const asOfDate = (() => {
     if (reportEndDate && !isNaN(reportEndDate.getTime())) return reportEndDate;
     const now = new Date();
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
     return lastMonthEnd;
   })();
-  const weeklyAppts = weeklyAppointmentsAvg(
+  const weeklyApptsFullYear = weeklyAppointmentsAvg(
     clinicianLogs,
     fyBounds.startDate,
     asOfDate,
   );
+  const weeklyApptsSinceRampUp = hasRampPeriod
+    ? weeklyAppointmentsAvg(clinicianLogs, rampUpStart, asOfDate)
+    : weeklyApptsFullYear;
+  const displayWeeklyAppts =
+    hasRampPeriod && avgRange === "since-rampup"
+      ? weeklyApptsSinceRampUp
+      : weeklyApptsFullYear;
 
   // Original pace keeps exemptions (effectiveReq) but uses NO proration.
   // diff per week = pace needed − original pace (positive = behind, negative = ahead).
@@ -226,9 +233,13 @@ export function StatusPaceCard({
           </div>
           <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
             <span className="font-medium text-sm">
-              Weekly Appointments (all statuses)
+              {hasRampPeriod && avgRange === "since-rampup"
+                ? `Weekly Appointments (since ${rampUpLabel})`
+                : `Weekly Appointments (since ${format(fyBounds.startDate, "MMM d")})`}
             </span>
-            <span className="text-lg font-bold">{weeklyAppts.toFixed(1)}</span>
+            <span className="text-lg font-bold">
+              {displayWeeklyAppts.toFixed(1)}
+            </span>
           </div>
         </div>
 

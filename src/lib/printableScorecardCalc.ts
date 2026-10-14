@@ -11,6 +11,7 @@ export interface PrintableCalc {
   avgFullYear: number;
   avgSinceRampUp: number;
   weeklyAppts: number;
+  weeklyApptsSinceRampUp: number;
   requiredPace: number;
   paceNeeded: number;
   diffPerWeek: number;
@@ -48,6 +49,9 @@ export function computePrintableCalc(
     fyBounds.startDate,
     asOfDate,
   );
+  const weeklyApptsSinceRampUp = hasRampPeriod
+    ? weeklyAppointmentsAvg(clinicianLogs, rampUpStart, asOfDate)
+    : weeklyAppts;
 
   const requiredPace = (stats.effectiveReq || 0) / 48;
   const paceNeeded = stats.visitsPerWeekNeeded || 0;
@@ -63,6 +67,7 @@ export function computePrintableCalc(
     avgFullYear,
     avgSinceRampUp,
     weeklyAppts,
+    weeklyApptsSinceRampUp,
     requiredPace,
     paceNeeded,
     diffPerWeek,
