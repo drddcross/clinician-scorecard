@@ -31,9 +31,10 @@ export function getProrationStartDate(
   const { startDate } = getCurrentFiscalYearBounds(currentDate);
   const hireDate = startOfDay(profile.hireDate);
 
-  // Established employee (hired before this FY): count from Jan 1.
+  // Established employee (hired before this FY): ramp-up is Jan–Mar,
+  // so proration (counting) starts April 1.
   if (isBefore(hireDate, startDate)) {
-    return startDate;
+    return new Date(currentDate.getFullYear(), 3, 1); // April 1
   }
 
   // New hire (including part-timers hired mid-year): count from probation start.
@@ -80,10 +81,13 @@ export function getRampUpEndDate(
   const { startDate } = getCurrentFiscalYearBounds(currentDate);
   const hireDate = startOfDay(profile.hireDate);
 
+  // Established employee (hired before this FY): ramp-up is Jan–Mar,
+  // so ramp-up ends March 31 (the day before April 1).
   if (isBefore(hireDate, startDate)) {
-    return addDays(startDate, -1); // day before Jan 1 → no ramp-up
+    return new Date(currentDate.getFullYear(), 2, 31); // March 31
   }
 
+  // New hire: ramp-up ends the day before probation start (3 months after hire).
   const probStart = getProbationStartDate(hireDate);
   return addDays(probStart, -1);
 }
