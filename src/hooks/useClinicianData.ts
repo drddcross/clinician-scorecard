@@ -33,6 +33,12 @@ import {
   evaluateTimeOffRequest,
   TimeOffContext,
 } from "@/lib/timeOffCalculator";
+import {
+  loadPtoReliefAsync,
+  getReliefHours,
+  setPtoReliefAsync,
+  PtoReliefMap,
+} from "@/lib/ptoRelief";
 import { format } from "date-fns";
 
 export interface ClinicianData {
@@ -55,6 +61,7 @@ export interface ClinicianData {
   timeOffContext: TimeOffContext | null;
   previewResult: ReturnType<typeof evaluateTimeOffRequest> | null;
   balancePercent: number;
+  ptoReliefMap: import("@/lib/ptoRelief").PtoReliefMap;
   // helpers
   getShortVisitsForMonth: (
     month: number,
@@ -62,6 +69,7 @@ export interface ClinicianData {
   ) => ShortVisitMonthly | null;
   reloadShortVisits: () => Promise<void>;
   saveTimeOffTaken: (entries: any[]) => Promise<void>;
+  setPtoRelief: (hours: number, note: string) => Promise<void>;
   submitTimeOffRequest: (
     dates: { date: string; type: "full" | "half" }[],
     source: "PLAWA" | "Employer PTO" | "Unpaid",
@@ -85,6 +93,7 @@ export function useClinicianData(): ClinicianData {
   const [logs, setLogs] = useState<MonthlyVisitLog[]>([]);
   const [shortVisits, setShortVisits] = useState<ShortVisitMonthly[]>([]);
   const [reportEndDate, setReportEndDate] = useState<Date | null>(null);
+  const [ptoReliefMap, setPtoReliefMap] = useState<PtoReliefMap>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -95,12 +104,13 @@ export function useClinicianData(): ClinicianData {
       );
       const isFullPageLoad = false;
       try {
-        const [s, c, sv, imp] = await Promise.race([
+        const [s, c, sv, imp, relief] = await Promise.race([
           Promise.all([
             loadSettingsAsync(isFullPageLoad).catch(() => null as any),
             loadCliniciansAsync(isFullPageLoad).catch(() => [] as any[]),
             loadShortVisitsAsync(isFullPageLoad).catch(() => [] as any[]),
             loadImportsAsync(isFullPageLoad).catch(() => [] as any[]),
+            loadPtoReliefAsync(isFullPageLoad).catch(() => ({}) as any),
           ]),
           timeoutPromise,
         ]);
@@ -108,6 +118,7 @@ export function useClinicianData(): ClinicianData {
         setClinicians(c);
         setShortVisits(sv);
         setReportEndDate(computeLatestReportEndDate(imp));
+        setPtoReliefMap(relief || {});
         const l = await Promise.race([
           loadLogsAsync(isFullPageLoad).catch(() => [] as any[]),
           timeoutPromise,
@@ -246,6 +257,7 @@ export function useClinicianData(): ClinicianData {
       annual_visit_target: stats.effectiveReq,
       pace_needed: stats.visitsPerWeekNeeded ?? 0,
       carryover_hours: carryover,
+      pto_relief_hours: getReliefHours(ptoReliefMap, profile.id),
       days_per_week_worked: (() => {
         const wd = profile.workingDays || {};
         const count = Object.values(wd).filter(Boolean).length;
@@ -270,7 +282,7 @@ export function useClinicianData(): ClinicianData {
         );
       })(),
     };
-  }, [profile, stats, carryover, currentDate]);
+  }, [profile, stats, carryover, currentDate, ptoReliefMap]);
 
   const previewResult = useMemo(
     () =>
@@ -306,6 +318,18 @@ export function useClinicianData(): ClinicianData {
     setClinicians((prev) =>
       prev.map((c) => (c.id === profile.id ? updated : c)),
     );
+  };
+
+  const setPtoRelief = async (hours: number, note: string) => {
+    if (!profile) return;
+    const updated = await setPtoReliefAsync(
+      profile.id,
+      profile.name,
+      hours,
+      note,
+      userEmail,
+    );
+    setPtoReliefMap(updated);
   };
 
   const submitTimeOffRequest = async (
@@ -347,9 +371,11 @@ export function useClinicianData(): ClinicianData {
     timeOffContext,
     previewResult,
     balancePercent,
+    ptoReliefMap,
     getShortVisitsForMonth,
     reloadShortVisits,
     saveTimeOffTaken,
+    setPtoRelief,
     submitTimeOffRequest,
   };
 }

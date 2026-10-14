@@ -99,6 +99,7 @@ export function useMockClinicianData(): ClinicianData {
       annual_visit_target: stats.effectiveReq,
       pace_needed: stats.visitsPerWeekNeeded ?? 0,
       carryover_hours: carryover,
+      pto_relief_hours: 8,
       days_per_week_worked: (() => {
         const wd = profile.workingDays || {};
         const count = Object.values(wd).filter(Boolean).length;
@@ -148,7 +149,20 @@ export function useMockClinicianData(): ClinicianData {
 
   const reloadShortVisits = async () => {};
   const saveTimeOffTaken = async () => {};
+  const setPtoRelief = async () => {};
   const submitTimeOffRequest = async () => {};
+
+  // Mock relief entry so the demo PTO page shows the admin-relief card.
+  const ptoReliefMap: import("@/lib/ptoRelief").PtoReliefMap = {
+    [profile.id]: {
+      clinicianId: profile.id,
+      clinicianName: profile.name,
+      hours: 8,
+      note: "Admin granted relief for extended illness",
+      grantedBy: "admin@cactscounseling.com",
+      grantedDate: new Date().toISOString(),
+    },
+  };
 
   return {
     loading: false,
@@ -170,9 +184,11 @@ export function useMockClinicianData(): ClinicianData {
     timeOffContext,
     previewResult,
     balancePercent,
+    ptoReliefMap,
     getShortVisitsForMonth,
     reloadShortVisits,
     saveTimeOffTaken,
+    setPtoRelief,
     submitTimeOffRequest,
   };
 }

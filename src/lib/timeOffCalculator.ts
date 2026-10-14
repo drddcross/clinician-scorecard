@@ -15,6 +15,7 @@ export interface TimeOffContext {
   days_per_week_worked: number; // number of days the clinician works per week
   time_off_hours_taken: number; // total hours already taken off this year (computed from timeOffTaken entries)
   carryover_hours?: number; // PTO balance carried over from the previous fiscal year (full-timers only)
+  pto_relief_hours?: number; // admin-granted relief hours added to available balance
 }
 
 export interface TimeOffRequestInput {
@@ -40,6 +41,7 @@ export interface TimeOffEvaluationResult {
   time_off_hours_taken: number;
   hours_per_day_off: number;
   carryover_hours: number;
+  pto_relief_hours: number;
   available_balance: number;
   balance_after: number;
 
@@ -119,10 +121,15 @@ export function evaluateTimeOffRequest(
   );
 
   // Step 4 — Blended Available Balance
-  // Balance = carryover from prior year + accrued PTO + pace impact − time off taken
+  // Balance = carryover from prior year + accrued PTO + pace impact − time off taken + admin relief
   const carryover = context.carryover_hours || 0;
+  const pto_relief = context.pto_relief_hours || 0;
   let available_balance = round1(
-    carryover + accrued_pto_hours + pace_impact_hours - time_off_hours_taken,
+    carryover +
+      accrued_pto_hours +
+      pace_impact_hours -
+      time_off_hours_taken +
+      pto_relief,
   );
   available_balance = Math.max(-40, Math.min(120, available_balance));
 
@@ -158,6 +165,7 @@ export function evaluateTimeOffRequest(
       time_off_hours_taken,
       hours_per_day_off,
       carryover_hours: carryover,
+      pto_relief_hours: pto_relief,
       available_balance,
       balance_after,
       decision: "DENIED",
@@ -236,6 +244,7 @@ export function evaluateTimeOffRequest(
     time_off_hours_taken,
     hours_per_day_off,
     carryover_hours: carryover,
+    pto_relief_hours: pto_relief,
     available_balance,
     balance_after,
     decision,

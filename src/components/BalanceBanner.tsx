@@ -1,9 +1,15 @@
 // BalanceBanner — the "Your Blended PTO Balance" card grid shown in the
 // Time Off Request Assistant. Extracted into its own module so the parent
-// file stays manageable. Shows five cards: Carried Over, Clinical Hours
-// Accrued, Pace Impact, Time Off Taken, and Available Balance.
+// file stays manageable. Shows six cards: Carried Over, PTO Relief, Clinical
+// Hours Accrued, Pace Impact, Time Off Taken, and Available Balance.
 import React from "react";
-import { Clock, Sparkles, Award, CalendarDays } from "lucide-react";
+import {
+  Clock,
+  Sparkles,
+  Award,
+  CalendarDays,
+  HeartHandshake,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
@@ -28,7 +34,7 @@ export const BalanceBanner: React.FC<Props> = ({
   return (
     <div
       id="pto-balance"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 scroll-mt-24"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 scroll-mt-24"
     >
       {/* Carried Over (from previous fiscal year) */}
       <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex flex-col justify-between">
@@ -58,6 +64,38 @@ export const BalanceBanner: React.FC<Props> = ({
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">
             PTO balance carried from last year
+          </p>
+        </div>
+      </div>
+
+      {/* PTO Relief (admin-granted) */}
+      <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex flex-col justify-between">
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <HeartHandshake className="w-3.5 h-3.5 text-primary" /> PTO Relief
+          </span>
+          <Badge
+            variant="outline"
+            className={cn(
+              "text-[10px] px-1.5 py-0",
+              previewResult.pto_relief_hours > 0
+                ? "bg-primary/10 text-primary border-primary/30"
+                : "bg-muted text-muted-foreground",
+            )}
+          >
+            Admin
+          </Badge>
+        </div>
+        <div className="mt-1">
+          <div className="text-xl font-bold text-foreground">
+            {previewResult.pto_relief_hours > 0 ? "+" : ""}
+            {previewResult.pto_relief_hours.toFixed(1)}{" "}
+            <span className="text-xs font-normal text-muted-foreground">
+              hrs
+            </span>
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            Admin-granted relief hours
           </p>
         </div>
       </div>
@@ -177,7 +215,7 @@ export const BalanceBanner: React.FC<Props> = ({
             </span>
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            Carryover + accrued + pace impact − time off taken
+            Carryover + relief + accrued + pace impact − time off taken
           </p>
         </div>
         <Progress value={balancePercent} className="h-1.5 mt-2.5 bg-muted" />

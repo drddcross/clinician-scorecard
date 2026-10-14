@@ -1,6 +1,8 @@
 // PtoBalancePage — independent page showing the blended PTO balance cards.
 import { useClinicianData } from "@/hooks/useClinicianData";
+import { useUser } from "@/lib/userContext";
 import { BalanceBanner } from "@/components/BalanceBanner";
+import { PtoReliefEditor } from "@/components/PtoReliefEditor";
 import {
   Card,
   CardContent,
@@ -18,7 +20,12 @@ export default function PtoBalancePage() {
     previewResult,
     balancePercent,
     isPartTime,
+    effectiveRole,
+    ptoReliefMap,
+    setPtoRelief,
   } = useClinicianData();
+  const { role } = useUser();
+  const isAdmin = role === "Admin";
 
   if (loading) {
     return (
@@ -74,6 +81,15 @@ export default function PtoBalancePage() {
         balancePercent={balancePercent}
       />
 
+      {isAdmin && (
+        <PtoReliefEditor
+          clinicianId={profile.id}
+          clinicianName={profile.name}
+          reliefMap={ptoReliefMap}
+          onSaveRelief={setPtoRelief}
+        />
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>How Your Balance Is Calculated</CardTitle>
@@ -97,9 +113,14 @@ export default function PtoBalancePage() {
             subtracted based on your required pace per working day.
           </p>
           <p>
+            <strong className="text-foreground">PTO relief:</strong> hours an
+            admin grants to offset a negative balance, added directly to your
+            available balance.
+          </p>
+          <p>
             <strong className="text-foreground">Available balance:</strong>{" "}
-            carryover + accrued + pace impact − time off taken, floored at −40
-            hrs and capped at 120 hrs.
+            carryover + relief + accrued + pace impact − time off taken, floored
+            at −40 hrs and capped at 120 hrs.
           </p>
         </CardContent>
       </Card>
