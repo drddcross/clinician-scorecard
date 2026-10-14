@@ -492,13 +492,23 @@ export async function fetchSharePointList(listName: string) {
       // Use $select to only fetch the fields we need (id + Data column).
       // This dramatically reduces payload size vs fetching ALL fields.
       const dataCol = dataColumnInternalName.get(listName) || "Data";
-      const data = await fetchWithGraph(
-        `/sites/${siteId}/lists/${listId}/items?expand=fields($select=id,Title,${dataCol})&$top=500`,
-      );
-      return data.value.map((item: any) => ({
-        id: item.id,
-        ...item.fields,
-      }));
+      // Paginate — Graph API caps each page (default 100, max 500 with $top).
+      // Loop until there's no @odata.nextLink so we get EVERY item in the list.
+      const allItems: any[] = [];
+      let nextLink: string | null = null;
+      do {
+        const endpoint = nextLink
+          ? nextLink.replace(GRAPH_ENDPOINT, "")
+          : `/sites/${siteId}/lists/${listId}/items?expand=fields($select=id,Title,${dataCol})&$top=500`;
+        const data = await fetchWithGraph(endpoint);
+        if (data.value && Array.isArray(data.value)) {
+          for (const item of data.value) {
+            allItems.push({ id: item.id, ...item.fields });
+          }
+        }
+        nextLink = data["@odata.nextLink"] || null;
+      } while (nextLink);
+      return allItems;
     } catch (error) {
       console.error(`Failed to fetch list ${listName}`, error);
       return [];
