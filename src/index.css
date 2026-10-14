@@ -107,7 +107,7 @@ All colors MUST be HSL.
   }
 }
 
-/* Print styles — hide sidebar, buttons, and interactive elements */
+/* Print styles — hide everything except the branded printable scorecard */
 @media print {
   .no-print,
   [data-no-print],
@@ -115,6 +115,15 @@ All colors MUST be HSL.
   nav,
   button {
     display: none !important;
+  }
+
+  /* Hide the on-screen scorecard layout; show only the printable version */
+  .screen-scorecard {
+    display: none !important;
+  }
+
+  .printable-scorecard-wrap {
+    display: block !important;
   }
 
   main {
@@ -133,6 +142,11 @@ All colors MUST be HSL.
   @page {
     margin: 0.5in;
   }
+}
+
+/* On screen, the printable scorecard is hidden */
+.printable-scorecard-wrap {
+  display: none;
 }
 
 /* Compact calendar for time off date picker */
