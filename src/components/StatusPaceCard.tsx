@@ -1,4 +1,5 @@
 // StatusPaceCard — merges "Current Status" and "Pace Needed" into one card.
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -16,7 +17,11 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import type { ClinicianProfile, MonthlyVisitLog } from "@/lib/calculations";
-import type { getClinicianStats } from "@/lib/calculations";
+import {
+  getProrationStartDate,
+  type getClinicianStats,
+} from "@/lib/calculations";
+import { avgVisitsPerWeek } from "@/lib/avgVisits";
 
 interface StatusPaceCardProps {
   profile: ClinicianProfile;
@@ -33,6 +38,10 @@ export function StatusPaceCard({
   clinicianLogs,
   fyBounds,
 }: StatusPaceCardProps) {
+  const [avgRange, setAvgRange] = useState<"full-year" | "since-rampup">(
+    "full-year",
+  );
+
   const getStatusBadge = () => {
     const displayStatus =
       isPartTime && stats.status === "Onboarding" ? "On Pace" : stats.status;
@@ -99,6 +108,13 @@ export function StatusPaceCard({
     return (totalVisits / weeksElapsed).toFixed(1);
   })();
 
+  // Weekly visit average based on the selected range.
+  const rampUpStart = getProrationStartDate(profile, new Date());
+  const avgFullYear = avgVisitsPerWeek(clinicianLogs, fyBounds.startDate);
+  const avgSinceRampUp = avgVisitsPerWeek(clinicianLogs, rampUpStart);
+  const displayAvg = avgRange === "full-year" ? avgFullYear : avgSinceRampUp;
+  const rampUpLabel = format(rampUpStart, "MMM d, yyyy");
+
   // Original pace keeps exemptions (effectiveReq) but uses NO proration.
   // diff per week = pace needed − original pace (positive = behind, negative = ahead).
   // Total diff (year) = diff per week × weeks remaining.
@@ -140,6 +156,48 @@ export function StatusPaceCard({
             </p>
           )}
         </div>
+
+        {/* Weekly visit average with toggle */}
+        <div className="border-t pt-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold text-muted-foreground">
+              Weekly Visit Average
+            </h4>
+            <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => setAvgRange("full-year")}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                  avgRange === "full-year"
+                    ? "bg-background shadow-sm text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Full Year
+              </button>
+              <button
+                type="button"
+                onClick={() => setAvgRange("since-rampup")}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                  avgRange === "since-rampup"
+                    ? "bg-background shadow-sm text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Since Ramp-Up
+              </button>
+            </div>
+          </div>
+          <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
+            <span className="font-medium text-sm">
+              {avgRange === "full-year"
+                ? `Avg / Week (since ${format(fyBounds.startDate, "MMM d")})`
+                : `Avg / Week (since ${rampUpLabel})`}
+            </span>
+            <span className="text-lg font-bold">{displayAvg.toFixed(1)}</span>
+          </div>
+        </div>
+
         <div className="border-t pt-4 space-y-3">
           <h4 className="text-sm font-semibold text-muted-foreground">
             {isPartTime ? "Weekly Pace" : "Pace Needed"}
