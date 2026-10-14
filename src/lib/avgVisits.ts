@@ -7,21 +7,21 @@ import { differenceInCalendarDays } from "date-fns";
 export function avgVisitsPerWeek(
   clinicianLogs: MonthlyVisitLog[],
   startDate: Date,
+  asOfDate: Date,
 ): number {
   const startMonth = startDate.getMonth();
   const startYear = startDate.getFullYear();
   let totalVisits = 0;
-  let monthsWorked = 0;
   for (const log of clinicianLogs) {
     const isAfterStart =
       log.year > startYear ||
       (log.year === startYear && log.month >= startMonth);
     if (isAfterStart) {
       totalVisits += log.show;
-      monthsWorked++;
     }
   }
-  const weeksElapsed = Math.max(1, monthsWorked * 4.33);
+  const days = differenceInCalendarDays(asOfDate, startDate);
+  const weeksElapsed = Math.max(1, days / 7);
   return totalVisits / weeksElapsed;
 }
 

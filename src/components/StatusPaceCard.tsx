@@ -117,20 +117,24 @@ export function StatusPaceCard({
   // there is no ramp period, so only "Full Year" is shown.
   const rampUpStart = getProrationStartDate(profile, new Date());
   const hasRampPeriod = rampUpStart.getTime() > fyBounds.startDate.getTime();
-  const avgFullYear = avgVisitsPerWeek(clinicianLogs, fyBounds.startDate);
-  const avgSinceRampUp = avgVisitsPerWeek(clinicianLogs, rampUpStart);
-  const displayAvg =
-    hasRampPeriod && avgRange === "since-rampup" ? avgSinceRampUp : avgFullYear;
-  const rampUpLabel = format(rampUpStart, "MMM d, yyyy");
-
-  // Weekly appointments = total visits across uploaded reports divided by weeks
-  // from the selected start date to the latest report end date ("as of" date).
   const asOfDate = (() => {
     if (reportEndDate && !isNaN(reportEndDate.getTime())) return reportEndDate;
     const now = new Date();
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
     return lastMonthEnd;
   })();
+  const avgFullYear = avgVisitsPerWeek(
+    clinicianLogs,
+    fyBounds.startDate,
+    asOfDate,
+  );
+  const avgSinceRampUp = avgVisitsPerWeek(clinicianLogs, rampUpStart, asOfDate);
+  const displayAvg =
+    hasRampPeriod && avgRange === "since-rampup" ? avgSinceRampUp : avgFullYear;
+  const rampUpLabel = format(rampUpStart, "MMM d, yyyy");
+
+  // Weekly appointments = total visits across uploaded reports divided by weeks
+  // from the selected start date to the latest report end date ("as of" date).
   const weeklyApptsFullYear = weeklyAppointmentsAvg(
     clinicianLogs,
     fyBounds.startDate,

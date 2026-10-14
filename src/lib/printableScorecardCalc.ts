@@ -42,8 +42,12 @@ export function computePrintableCalc(
 
   const rampUpStart = getProrationStartDate(profile, currentDate);
   const hasRampPeriod = rampUpStart.getTime() > fyBounds.startDate.getTime();
-  const avgFullYear = avgVisitsPerWeek(clinicianLogs, fyBounds.startDate);
-  const avgSinceRampUp = avgVisitsPerWeek(clinicianLogs, rampUpStart);
+  const avgFullYear = avgVisitsPerWeek(
+    clinicianLogs,
+    fyBounds.startDate,
+    asOfDate,
+  );
+  const avgSinceRampUp = avgVisitsPerWeek(clinicianLogs, rampUpStart, asOfDate);
   const weeklyAppts = weeklyAppointmentsAvg(
     clinicianLogs,
     fyBounds.startDate,
