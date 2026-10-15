@@ -12,6 +12,7 @@ import {
   GlobalSettings,
 } from "@/lib/calculations";
 import { MOCK_PROFILE, MOCK_LOGS } from "@/lib/mockData";
+import { getPtoWeeksRemaining } from "@/lib/ptoWeeks";
 import { computeYearEndCarryover } from "@/lib/yearSettings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -303,9 +304,9 @@ export default function DemoScorecard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {(stats.weeksRemaining || 0).toFixed(1)}
+                {getPtoWeeksRemaining(currentDate, profile, null).toFixed(1)}
               </div>
-              <p className="text-xs text-muted-foreground">Until Dec 31</p>
+              <p className="text-xs text-muted-foreground">Until Nov 30</p>
             </CardContent>
           </Card>
         </div>

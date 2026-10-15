@@ -43,6 +43,7 @@ import {
   TimeOffContext,
 } from "@/lib/timeOffCalculator";
 import { entryTimeOffHours, TimeOffDateEntry } from "@/lib/timeOffTypes";
+import { getPtoWeeksRemaining } from "@/lib/ptoWeeks";
 import { BalanceBanner } from "@/components/BalanceBanner";
 import { TimeOffAdminSection } from "@/components/TimeOffAdminSection";
 import { PrintableScorecard } from "@/components/PrintableScorecard";
@@ -557,12 +558,16 @@ export default function ClinicianDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {(stats.weeksRemaining || 0).toFixed(1)}
+                {getPtoWeeksRemaining(
+                  currentDate,
+                  profile,
+                  reportEndDate,
+                ).toFixed(1)}
               </div>
               <p className="text-xs text-muted-foreground">
                 {reportEndDate
                   ? `As of ${format(reportEndDate, "MMM d")}`
-                  : "Until Dec 31"}
+                  : "Until Nov 30"}
               </p>
             </CardContent>
           </Card>

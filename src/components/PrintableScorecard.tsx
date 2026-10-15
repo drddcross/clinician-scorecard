@@ -8,6 +8,7 @@ import type {
   GlobalSettings,
 } from "@/lib/calculations";
 import { computePrintableCalc } from "@/lib/printableScorecardCalc";
+import { getPtoWeeksRemaining } from "@/lib/ptoWeeks";
 import { PrintablePaceSummary } from "@/components/PrintablePaceSummary";
 
 interface PrintableScorecardProps {
@@ -436,7 +437,11 @@ export function PrintableScorecard({
           <tr>
             <MetricCell
               label="Weeks Remaining"
-              value={(stats.weeksRemaining || 0).toFixed(1)}
+              value={getPtoWeeksRemaining(
+                currentDate,
+                profile,
+                reportEndDate,
+              ).toFixed(1)}
               sub={`As of ${format(asOfDate, "MMM d")}`}
             />
             <MetricCell
