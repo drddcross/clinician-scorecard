@@ -34,7 +34,15 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  ArrowLeft,
+  RefreshCw,
+  TrendingDown,
+  TrendingUp,
+  Activity,
+  Gauge,
+  Target,
+} from "lucide-react";
 import { format } from "date-fns";
 
 export default function DeficitSurplusPage() {
@@ -123,14 +131,74 @@ export default function DeficitSurplusPage() {
     })
     .sort((a, b) => a.profile.name.localeCompare(b.profile.name));
 
-  const totalDeficit = rows
+  const fullTimeRows = rows.filter((r) => !r.isPartTime);
+  const totalDeficit = fullTimeRows
     .filter((r) => r.isBehind)
     .reduce((sum, r) => sum + r.totalDiff, 0);
-  const totalSurplus = rows
+  const totalSurplus = fullTimeRows
     .filter((r) => r.isAhead)
     .reduce((sum, r) => sum + Math.abs(r.totalDiff), 0);
-  const behindCount = rows.filter((r) => r.isBehind).length;
-  const aheadCount = rows.filter((r) => r.isAhead).length;
+  const behindCount = fullTimeRows.filter((r) => r.isBehind).length;
+  const aheadCount = fullTimeRows.filter((r) => r.isAhead).length;
+  const onTargetCount = fullTimeRows.filter(
+    (r) => !r.isBehind && !r.isAhead,
+  ).length;
+
+  // ── Analytics ──
+  const behindRows = fullTimeRows.filter((r) => r.isBehind);
+  const aheadRows = fullTimeRows.filter((r) => r.isAhead);
+
+  const avgDeficitPerWeek =
+    behindRows.length > 0
+      ? behindRows.reduce((s, r) => s + r.diffPerWeek, 0) / behindRows.length
+      : 0;
+  const avgSurplusPerWeek =
+    aheadRows.length > 0
+      ? aheadRows.reduce((s, r) => s + Math.abs(r.diffPerWeek), 0) /
+        aheadRows.length
+      : 0;
+  const avgDeficitTotal =
+    behindRows.length > 0
+      ? behindRows.reduce((s, r) => s + r.totalDiff, 0) / behindRows.length
+      : 0;
+  const avgSurplusTotal =
+    aheadRows.length > 0
+      ? aheadRows.reduce((s, r) => s + Math.abs(r.totalDiff), 0) /
+        aheadRows.length
+      : 0;
+  const avgPaceNeeded =
+    fullTimeRows.length > 0
+      ? fullTimeRows.reduce((s, r) => s + r.paceNeeded, 0) / fullTimeRows.length
+      : 0;
+  const avgOriginalPace =
+    fullTimeRows.length > 0
+      ? fullTimeRows.reduce((s, r) => s + r.requiredPace, 0) /
+        fullTimeRows.length
+      : 0;
+  const avgWeeksRemaining =
+    fullTimeRows.length > 0
+      ? fullTimeRows.reduce((s, r) => s + r.weeksRemaining, 0) /
+        fullTimeRows.length
+      : 0;
+  // Net across all full-timers (surplus offsets deficit)
+  const netTotal = totalSurplus - totalDeficit;
+
+  // Distribution buckets for the bar chart
+  const buckets = [
+    { label: "< −20", min: -Infinity, max: -20 },
+    { label: "−20 to −10", min: -20, max: -10 },
+    { label: "−10 to 0", min: -10, max: -0.01 },
+    { label: "On target", min: -0.01, max: 0.01 },
+    { label: "0 to 10", min: 0.01, max: 10 },
+    { label: "10 to 20", min: 10, max: 20 },
+    { label: "> 20", min: 20, max: Infinity },
+  ];
+  const bucketCounts = buckets.map(
+    (b) =>
+      fullTimeRows.filter((r) => r.totalDiff > b.min && r.totalDiff <= b.max)
+        .length,
+  );
+  const maxBucketCount = Math.max(1, ...bucketCounts);
 
   return (
     <div className="space-y-6">
@@ -228,6 +296,193 @@ export default function DeficitSurplusPage() {
         </Card>
       </div>
 
+      {/* Analytics section */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Activity className="h-4 w-4 text-primary" />
+              Average Deficit & Surplus
+            </CardTitle>
+            <CardDescription>
+              Per-clinician averages among full-time staff
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Avg deficit / week
+              </span>
+              <span className="text-sm font-bold text-red-600">
+                {avgDeficitPerWeek.toFixed(1)} visits
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Avg surplus / week
+              </span>
+              <span className="text-sm font-bold text-green-600">
+                {avgSurplusPerWeek.toFixed(1)} visits
+              </span>
+            </div>
+            <div className="border-t pt-3 flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Avg total deficit
+              </span>
+              <span className="text-sm font-bold text-red-600">
+                {avgDeficitTotal.toFixed(1)} visits
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Avg total surplus
+              </span>
+              <span className="text-sm font-bold text-green-600">
+                {avgSurplusTotal.toFixed(1)} visits
+              </span>
+            </div>
+            <div className="border-t pt-3 flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Net (surplus − deficit)
+              </span>
+              <span
+                className={`text-sm font-bold ${netTotal >= 0 ? "text-green-600" : "text-red-600"}`}
+              >
+                {netTotal >= 0 ? "+" : ""}
+                {netTotal.toFixed(1)} visits
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Gauge className="h-4 w-4 text-primary" />
+              Pace Averages
+            </CardTitle>
+            <CardDescription>How the roster is pacing overall</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Avg original pace
+              </span>
+              <span className="text-sm font-bold">
+                {avgOriginalPace.toFixed(1)} /wk
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Avg pace needed
+              </span>
+              <span
+                className={`text-sm font-bold ${avgPaceNeeded > avgOriginalPace ? "text-red-600" : "text-green-600"}`}
+              >
+                {avgPaceNeeded.toFixed(1)} /wk
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Avg weeks remaining
+              </span>
+              <span className="text-sm font-bold">
+                {avgWeeksRemaining.toFixed(1)} wks
+              </span>
+            </div>
+            <div className="border-t pt-3">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-sm text-muted-foreground">
+                  Roster pace gap
+                </span>
+                <span
+                  className={`text-sm font-bold ${avgPaceNeeded > avgOriginalPace ? "text-red-600" : "text-green-600"}`}
+                >
+                  {avgPaceNeeded - avgOriginalPace >= 0 ? "+" : ""}
+                  {(avgPaceNeeded - avgOriginalPace).toFixed(1)} /wk
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-muted overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${avgPaceNeeded > avgOriginalPace ? "bg-red-500" : "bg-green-500"}`}
+                  style={{
+                    width: `${Math.min(100, Math.abs(avgPaceNeeded - avgOriginalPace) * 10)}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Target className="h-4 w-4 text-primary" />
+              Distribution
+            </CardTitle>
+            <CardDescription>
+              Clinicians grouped by total deficit/surplus (visits)
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-end justify-between gap-1.5 h-32">
+              {buckets.map((b, i) => {
+                const count = bucketCounts[i];
+                const isDeficit = b.max <= 0;
+                const isOnTarget = b.label === "On target";
+                const color = isOnTarget
+                  ? "bg-primary"
+                  : isDeficit
+                    ? "bg-red-500"
+                    : "bg-green-500";
+                return (
+                  <div
+                    key={b.label}
+                    className="flex flex-col items-center gap-1 flex-1"
+                  >
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      {count > 0 ? count : ""}
+                    </span>
+                    <div
+                      className={`w-full rounded-t ${color} transition-all`}
+                      style={{
+                        height: `${(count / maxBucketCount) * 100}%`,
+                        minHeight: count > 0 ? "4px" : "0",
+                        opacity: count > 0 ? 1 : 0.15,
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex justify-between gap-1.5 mt-2">
+              {buckets.map((b) => (
+                <span
+                  key={b.label}
+                  className="text-[10px] text-muted-foreground text-center flex-1 leading-tight"
+                >
+                  {b.label}
+                </span>
+              ))}
+            </div>
+            <div className="flex items-center gap-4 mt-3 pt-3 border-t">
+              <span className="text-xs text-muted-foreground">
+                Behind:{" "}
+                <span className="font-bold text-red-600">{behindCount}</span>
+              </span>
+              <span className="text-xs text-muted-foreground">
+                On target:{" "}
+                <span className="font-bold text-primary">{onTargetCount}</span>
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Ahead:{" "}
+                <span className="font-bold text-green-600">{aheadCount}</span>
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Clinician Breakdown</CardTitle>
@@ -258,6 +513,7 @@ export default function DeficitSurplusPage() {
                   <TableHead className="text-right">Weeks Left</TableHead>
                   <TableHead className="text-right">Total Deficit</TableHead>
                   <TableHead className="text-right">Total Surplus</TableHead>
+                  <TableHead>Visual</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -314,6 +570,28 @@ export default function DeficitSurplusPage() {
                         <span className="text-green-600 font-bold">
                           {Math.abs(r.totalDiff).toFixed(1)}
                         </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {r.isPartTime ? (
+                        "—"
+                      ) : (
+                        <div className="flex items-center gap-2 min-w-[120px]">
+                          <div className="relative flex-1 h-2 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className={`absolute top-0 bottom-0 rounded-full ${r.isBehind ? "bg-red-500 left-1/2" : "bg-green-500 right-1/2"}`}
+                              style={{
+                                width: `${Math.min(50, (Math.abs(r.totalDiff) / Math.max(1, Math.max(totalDeficit, totalSurplus))) * 50)}%`,
+                              }}
+                            />
+                          </div>
+                          <span
+                            className={`text-xs font-medium ${r.isBehind ? "text-red-600" : r.isAhead ? "text-green-600" : "text-muted-foreground"}`}
+                          >
+                            {r.totalDiff >= 0 ? "+" : ""}
+                            {r.totalDiff.toFixed(0)}
+                          </span>
+                        </div>
                       )}
                     </TableCell>
                     <TableCell>
