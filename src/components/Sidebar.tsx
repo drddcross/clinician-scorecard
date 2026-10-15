@@ -21,6 +21,7 @@ import {
   Sparkles,
   CalendarDays,
   Award,
+  Scale,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -65,6 +66,7 @@ export const Sidebar = ({
     },
     { label: "Attendance Reports", href: "/admin?tab=reports", icon: FileText },
     { label: "Monthly Summary", href: "/monthly-summary", icon: History },
+    { label: "Deficit & Surplus", href: "/deficit-surplus", icon: Scale },
     { label: "Calendar", href: "/calendar", icon: CalendarDays },
   ];
 

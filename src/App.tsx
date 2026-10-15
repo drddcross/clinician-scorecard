@@ -23,6 +23,7 @@ import MonthlyBreakdownPage from "./pages/MonthlyBreakdownPage";
 import TimeOffPage from "./pages/TimeOffPage";
 import PtoBalancePage from "./pages/PtoBalancePage";
 import MonthlySummaryPage from "./pages/MonthlySummaryPage";
+import DeficitSurplusPage from "./pages/DeficitSurplusPage";
 import DemoWeeklyHoursPage from "./pages/DemoWeeklyHoursPage";
 import DemoMonthlyBreakdownPage from "./pages/DemoMonthlyBreakdownPage";
 import DemoTimeOffPage from "./pages/DemoTimeOffPage";
@@ -269,6 +270,16 @@ const AppRoutes = () => {
           <ProtectedRoute allowedRoles={["Admin"]}>
             <Layout>
               <MonthlySummaryPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/deficit-surplus"
+        element={
+          <ProtectedRoute allowedRoles={["Admin"]}>
+            <Layout>
+              <DeficitSurplusPage />
             </Layout>
           </ProtectedRoute>
         }
