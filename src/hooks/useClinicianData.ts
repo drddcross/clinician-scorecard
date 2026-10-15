@@ -39,6 +39,7 @@ import {
   setPtoReliefAsync,
   PtoReliefMap,
 } from "@/lib/ptoRelief";
+import { getPtoWeeksRemaining } from "@/lib/ptoWeeks";
 import { format } from "date-fns";
 
 export interface ClinicianData {
@@ -252,7 +253,11 @@ export function useClinicianData(): ClinicianData {
             sum + (t.slots != null ? t.slots / 8 : t.type === "half" ? 0.5 : 1),
           0,
         ),
-      weeks_remaining: stats.weeksRemaining,
+      weeks_remaining: getPtoWeeksRemaining(
+        currentDate,
+        profile,
+        reportEndDate,
+      ),
       weeks_off_already_planned: 0,
       annual_visit_target: stats.effectiveReq,
       pace_needed: stats.visitsPerWeekNeeded ?? 0,
