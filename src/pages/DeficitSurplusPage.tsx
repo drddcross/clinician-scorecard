@@ -42,8 +42,10 @@ import {
   Activity,
   Gauge,
   Target,
+  Download,
 } from "lucide-react";
 import { format } from "date-fns";
+import { exportDeficitSurplusCsv } from "@/lib/deficitSurplusCsv";
 
 export default function DeficitSurplusPage() {
   const currentDate = new Date();
@@ -200,6 +202,39 @@ export default function DeficitSurplusPage() {
   );
   const maxBucketCount = Math.max(1, ...bucketCounts);
 
+  const handleDownloadCsv = () => {
+    exportDeficitSurplusCsv(
+      rows.map((r) => ({
+        name: r.profile.name,
+        isPartTime: r.isPartTime,
+        requiredPace: r.requiredPace,
+        paceNeeded: r.paceNeeded,
+        diffPerWeek: r.diffPerWeek,
+        weeksRemaining: r.weeksRemaining,
+        totalDiff: r.totalDiff,
+        isBehind: r.isBehind,
+        isAhead: r.isAhead,
+      })),
+      {
+        behindCount,
+        aheadCount,
+        onTargetCount,
+        totalDeficit,
+        totalSurplus,
+        netTotal,
+        avgDeficitPerWeek,
+        avgSurplusPerWeek,
+        avgDeficitTotal,
+        avgSurplusTotal,
+        avgOriginalPace,
+        avgPaceNeeded,
+        avgWeeksRemaining,
+      },
+      latestReportEndDate,
+      currentDate,
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
@@ -217,6 +252,15 @@ export default function DeficitSurplusPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadCsv}
+            disabled={isLoading || rows.length === 0}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download CSV
+          </Button>
           <Button
             variant="outline"
             size="sm"
