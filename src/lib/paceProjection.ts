@@ -1,30 +1,30 @@
 // Pace projection helper — recomputes the pace (visits/week needed,
-// deficit/surplus) using weeks remaining through Nov 30 (the 48-week
-// working year). December is a "free month": visits still count toward
-// the annual requirement through Dec 31, but the pace projection only
-// runs through Nov 30.
+// deficit/surplus) using two windows:
 //
-// This is applied on top of getClinicianStats, which still uses the full
-// fiscal year (Dec 31) for its internal weeksRemaining. We override the
-// pace-related fields here so the scorecard and deficit/surplus page
-// reflect the Nov 30 cutoff.
+//   • Visits-per-week NEEDED: visits remaining ÷ weeks through Dec 30.
+//     Clinicians get until end of year to hit their number.
+//   • Total deficit/surplus: diff per week × weeks through Nov 30 (the
+//     48-week working year). December is a "free month" for the snapshot.
+//
+// Earned visits count the FULL fiscal year (all visits earned this year)
+// toward the goal, but the requirement stays PRORATED over the working
+// year (Jan 1 – Nov 30). Applied on top of getClinicianStats, which still
+// uses the full fiscal year (Dec 31) for its internal weeksRemaining.
 import type {
   ClinicianProfile,
   GlobalSettings,
   MonthlyVisitLog,
 } from "./calculations";
-import {
-  getProratedRequirement,
-  getTotalEarnedSinceProration,
-} from "./calculations";
-import { getPaceWeeksRemaining } from "./ptoWeeks";
+import { getProratedRequirement, getTotalEarned } from "./calculations";
+import { getPaceWeeksRemaining, getPaceWeeksThroughDec30 } from "./ptoWeeks";
 
 export interface PaceProjection {
-  visitsPerWeekNeeded: number;
-  weeksRemaining: number;
+  visitsPerWeekNeeded: number; // visitsRemaining ÷ weeks through Dec 30
+  weeksRemaining: number; // weeks through Nov 30 (deficit/surplus window)
+  weeksForPace: number; // weeks through Dec 30 (pace-needed window)
   requiredPace: number;
   diffPerWeek: number;
-  totalDiff: number;
+  totalDiff: number; // diffPerWeek × weeks through Nov 30
   isBehind: boolean;
   isAhead: boolean;
 }
@@ -37,21 +37,27 @@ export function computePaceProjection(
   asOfDate: Date | null,
 ): PaceProjection {
   const proratedReq = getProratedRequirement(profile, currentDate, settings);
-  const earned = getTotalEarnedSinceProration(logs, profile, currentDate);
+  // Count ALL earned visits this fiscal year toward the goal, but keep the
+  // prorated requirement (over the working year Jan 1 – Nov 30).
+  const earned = getTotalEarned(logs, profile, currentDate);
   const visitsRemaining = Math.max(0, proratedReq - earned);
-  const weeksRemaining = getPaceWeeksRemaining(currentDate, profile, asOfDate);
+  // Pace-needed divides by weeks through Dec 30 (until end of year).
+  const weeksForPace = getPaceWeeksThroughDec30(currentDate, profile, asOfDate);
+  // Deficit/surplus is projected through Nov 30 (48-week working year).
+  const weeksForDeficit = getPaceWeeksRemaining(currentDate, profile, asOfDate);
   const visitsPerWeekNeeded =
-    weeksRemaining > 0 ? visitsRemaining / weeksRemaining : 0;
+    weeksForPace > 0 ? visitsRemaining / weeksForPace : 0;
   const effectiveReq =
     (settings.standardRequirement || 1014) - (profile.exemptHours || 0) * 48;
   const requiredPace = Math.max(0, effectiveReq) / 48;
   const diffPerWeek = visitsPerWeekNeeded - requiredPace;
   const isBehind = diffPerWeek > 0;
   const isAhead = diffPerWeek < 0;
-  const totalDiff = diffPerWeek * weeksRemaining;
+  const totalDiff = diffPerWeek * weeksForDeficit;
   return {
     visitsPerWeekNeeded,
-    weeksRemaining,
+    weeksRemaining: weeksForDeficit,
+    weeksForPace,
     requiredPace,
     diffPerWeek,
     totalDiff,

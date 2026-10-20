@@ -177,6 +177,7 @@ export function StatusPaceCard({
     return {
       visitsPerWeekNeeded: paceNeeded,
       weeksRemaining: stats.weeksRemaining || 0,
+      weeksForPace: stats.weeksRemaining || 0,
       requiredPace,
       diffPerWeek,
       totalDiff,
