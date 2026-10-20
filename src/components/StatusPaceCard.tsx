@@ -21,7 +21,7 @@ import {
   getProrationStartDate,
   type getClinicianStats,
 } from "@/lib/calculations";
-import { avgVisitsPerWeek, weeklyAppointmentsAvg } from "@/lib/avgVisits";
+import { avgVisitsPerWeek } from "@/lib/avgVisits";
 import {
   computePaceProjection,
   type PaceProjection,
@@ -141,21 +141,6 @@ export function StatusPaceCard({
     hasRampPeriod && avgRange === "since-rampup" ? avgSinceRampUp : avgFullYear;
   const rampUpLabel = format(rampUpStart, "MMM d, yyyy");
 
-  // Weekly appointments = total visits across uploaded reports divided by weeks
-  // from the selected start date to the latest report end date ("as of" date).
-  const weeklyApptsFullYear = weeklyAppointmentsAvg(
-    clinicianLogs,
-    fyBounds.startDate,
-    asOfDate,
-  );
-  const weeklyApptsSinceRampUp = hasRampPeriod
-    ? weeklyAppointmentsAvg(clinicianLogs, rampUpStart, asOfDate)
-    : weeklyApptsFullYear;
-  const displayWeeklyAppts =
-    hasRampPeriod && avgRange === "since-rampup"
-      ? weeklyApptsSinceRampUp
-      : weeklyApptsFullYear;
-
   // Pace is projected through Nov 30 (the 48-week working year). December is
   // a free month — visits still count toward the annual requirement (Dec 31),
   // but the deficit/surplus projection only runs through Nov 30.
@@ -187,6 +172,10 @@ export function StatusPaceCard({
   })();
   const requiredPace = pace.requiredPace;
   const paceNeeded = pace.visitsPerWeekNeeded;
+  // "Visits per week needed to meet the remaining goal" — visits remaining ÷
+  // weeks through Dec 30. Replaces the old weekly-appointments actual volume,
+  // which showed 0 when no attendance reports had been uploaded.
+  const displayWeeklyAppts = paceNeeded;
   const diffPerWeek = pace.diffPerWeek;
   const isBehind = pace.isBehind;
   const isAhead = pace.isAhead;
@@ -270,11 +259,7 @@ export function StatusPaceCard({
             <span className="text-lg font-bold">{displayAvg.toFixed(1)}</span>
           </div>
           <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
-            <span className="font-medium text-sm">
-              {hasRampPeriod && avgRange === "since-rampup"
-                ? `Weekly Appointments (since ${rampUpLabel})`
-                : `Weekly Appointments (since ${format(fyBounds.startDate, "MMM d")})`}
-            </span>
+            <span className="font-medium text-sm">Visits per Week Needed</span>
             <span className="text-lg font-bold">
               {displayWeeklyAppts.toFixed(1)}
             </span>

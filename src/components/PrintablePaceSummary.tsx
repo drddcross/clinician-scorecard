@@ -50,8 +50,6 @@ export function PrintablePaceSummary({
   const {
     avgFullYear,
     avgSinceRampUp,
-    weeklyAppts,
-    weeklyApptsSinceRampUp,
     requiredPace,
     paceNeeded,
     diffPerWeek,
@@ -112,21 +110,11 @@ export function PrintablePaceSummary({
           label={`Weekly Visit Avg${hasRampPeriod ? " (Full Year)" : ""}`}
           value={avgFullYear.toFixed(1)}
         />
-        <Row
-          label={`Weekly Appointments${hasRampPeriod ? " (Full Year)" : ""}`}
-          value={weeklyAppts.toFixed(1)}
-        />
         {hasRampPeriod && (
-          <>
-            <Row
-              label="Weekly Visit Avg (Since Ramp-up)"
-              value={avgSinceRampUp.toFixed(1)}
-            />
-            <Row
-              label="Weekly Appointments (Since Ramp-up)"
-              value={weeklyApptsSinceRampUp.toFixed(1)}
-            />
-          </>
+          <Row
+            label="Weekly Visit Avg (Since Ramp-up)"
+            value={avgSinceRampUp.toFixed(1)}
+          />
         )}
       </tbody>
     </table>
