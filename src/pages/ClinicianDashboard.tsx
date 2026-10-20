@@ -548,7 +548,11 @@ export default function ClinicianDashboard() {
                 <div className="text-2xl font-bold">
                   {stats.status === "Requirement Met"
                     ? "0"
-                    : stats.visitsRemaining}
+                    : Math.max(
+                        0,
+                        (stats.proratedReq ?? 0) -
+                          (stats.totalEarnedFullFY ?? 0),
+                      )}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   To hit prorated goal
