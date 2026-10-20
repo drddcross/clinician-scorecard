@@ -172,10 +172,6 @@ export function StatusPaceCard({
   })();
   const requiredPace = pace.requiredPace;
   const paceNeeded = pace.visitsPerWeekNeeded;
-  // "Visits per week needed to meet the remaining goal" — visits remaining ÷
-  // weeks through Dec 30. Replaces the old weekly-appointments actual volume,
-  // which showed 0 when no attendance reports had been uploaded.
-  const displayWeeklyAppts = paceNeeded;
   const diffPerWeek = pace.diffPerWeek;
   const isBehind = pace.isBehind;
   const isAhead = pace.isAhead;
@@ -258,12 +254,6 @@ export function StatusPaceCard({
             </span>
             <span className="text-lg font-bold">{displayAvg.toFixed(1)}</span>
           </div>
-          <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
-            <span className="font-medium text-sm">Visits per Week Needed</span>
-            <span className="text-lg font-bold">
-              {displayWeeklyAppts.toFixed(1)}
-            </span>
-          </div>
         </div>
 
         <div className="border-t pt-4 space-y-3">
@@ -296,7 +286,9 @@ export function StatusPaceCard({
                 </span>
               </div>
               <div className="flex justify-between items-center p-2.5 bg-muted/50 rounded-lg">
-                <span className="font-medium text-sm">Visits per Week</span>
+                <span className="font-medium text-sm">
+                  Visits per Week Needed
+                </span>
                 <span className="text-lg font-bold">
                   {paceNeeded.toFixed(1)}
                 </span>

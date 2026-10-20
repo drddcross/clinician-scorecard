@@ -18,7 +18,7 @@ import type {
   MonthlyVisitLog,
 } from "./calculations";
 import { getProratedRequirement, getTotalEarned } from "./calculations";
-import { getPaceWeeksRemaining, getPaceWeeksThroughDec30 } from "./ptoWeeks";
+import { getPaceWeeksRemaining, getPaceWeeksThroughDec31 } from "./ptoWeeks";
 
 export interface PaceProjection {
   visitsPerWeekNeeded: number; // visitsRemaining ÷ weeks through Dec 30
@@ -43,8 +43,8 @@ export function computePaceProjection(
   // prorated requirement (over the working year Jan 1 – Nov 30).
   const earned = getTotalEarned(logs, profile, currentDate);
   const visitsRemaining = Math.max(0, proratedReq - earned);
-  // Pace-needed divides by weeks through Dec 30 (until end of year).
-  const weeksForPace = getPaceWeeksThroughDec30(currentDate, profile, asOfDate);
+  // Pace-needed divides by weeks through Dec 31 (until end of year).
+  const weeksForPace = getPaceWeeksThroughDec31(currentDate, profile, asOfDate);
   // Deficit/surplus is projected through Nov 30 (48-week working year).
   const weeksForDeficit = getPaceWeeksRemaining(currentDate, profile, asOfDate);
   const visitsPerWeekNeeded =

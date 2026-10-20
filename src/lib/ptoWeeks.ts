@@ -60,13 +60,13 @@ export function getPaceWeeksRemaining(
   return weeksRemainingThrough(currentDate, 10, 30, profile, asOfDate); // Nov 30
 }
 
-// Weeks through Dec 30 — used to divide "visits remaining" so the per-week
+// Weeks through Dec 31 — used to divide "visits remaining" so the per-week
 // pace needed reflects having until end of year to hit the number. Distinct
 // from getPaceWeeksRemaining (Nov 30), which is the deficit/surplus window.
-export function getPaceWeeksThroughDec30(
+export function getPaceWeeksThroughDec31(
   currentDate: Date,
   profile?: ClinicianProfile,
   asOfDate?: Date | null,
 ): number {
-  return weeksRemainingThrough(currentDate, 11, 30, profile, asOfDate); // Dec 30
+  return weeksRemainingThrough(currentDate, 11, 31, profile, asOfDate); // Dec 31
 }
