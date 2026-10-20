@@ -17,7 +17,10 @@ import type {
   GlobalSettings,
   MonthlyVisitLog,
 } from "./calculations";
-import { getProratedRequirement, getTotalEarned } from "./calculations";
+import {
+  getProratedRequirement,
+  getTotalEarnedSinceProration,
+} from "./calculations";
 import { getPaceWeeksRemaining, getPaceWeeksThroughDec31 } from "./ptoWeeks";
 
 export interface PaceProjection {
@@ -39,9 +42,12 @@ export function computePaceProjection(
   asOfDate: Date | null,
 ): PaceProjection {
   const proratedReq = getProratedRequirement(profile, currentDate, settings);
-  // Count ALL earned visits this fiscal year toward the goal, but keep the
-  // prorated requirement (over the working year Jan 1 – Nov 30).
-  const earned = getTotalEarned(logs, profile, currentDate);
+  // Count earned visits since the proration start (end of ramp-up) — the same
+  // window the prorated requirement covers (ramp-up end → Nov 30). December
+  // visits still count (the requirement window extends through Dec 31 for
+  // earning); only Jan–Apr ramp-up visits are excluded so they don't shrink
+  // the visits remaining against a requirement that doesn't include them.
+  const earned = getTotalEarnedSinceProration(logs, profile, currentDate);
   const visitsRemaining = Math.max(0, proratedReq - earned);
   // Pace-needed divides by weeks through Dec 31 (until end of year).
   const weeksForPace = getPaceWeeksThroughDec31(currentDate, profile, asOfDate);
