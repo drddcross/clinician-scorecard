@@ -135,7 +135,7 @@ export default function DeficitSurplusPage() {
         if (isPartTime) return stats.status;
         if (stats.status === "Inactive") return "Inactive";
         if (stats.status === "Onboarding") return "Onboarding";
-        if (pace.visitsPerWeekNeeded <= 0) return "Requirement Met";
+        // Full-timers are only "On Pace" or "Behind" — never "Requirement Met".
         return pace.visitsPerWeekNeeded > pace.requiredPace
           ? "Behind"
           : "On Pace";

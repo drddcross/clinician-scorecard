@@ -90,6 +90,7 @@ export function getProjectedStatus(
     settings,
     asOfDate,
   );
-  if (pace.visitsPerWeekNeeded <= 0) return "Requirement Met";
+  // Full-timers are only "On Pace" or "Behind" — never "Requirement Met".
+  // (Requirement Met is reserved for part-timers, handled above via legacyStatus.)
   return pace.visitsPerWeekNeeded > pace.requiredPace ? "Behind" : "On Pace";
 }

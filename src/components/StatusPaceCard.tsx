@@ -52,58 +52,6 @@ export function StatusPaceCard({
     "full-year",
   );
 
-  // getStatusBadge derives status from the NEW pace projection (computed
-  // below) so the badge matches the card math. See projectedStatus after pace.
-
-  const getStatusBadge = () => {
-    const displayStatus =
-      isPartTime && projectedStatus === "Onboarding"
-        ? "On Pace"
-        : projectedStatus;
-    switch (displayStatus) {
-      case "On Pace":
-        return (
-          <Badge className="bg-green-500 hover:bg-green-600 text-white">
-            <TrendingUp className="w-3 h-3 mr-1" /> On Pace
-          </Badge>
-        );
-      case "Off-Pace":
-        return (
-          <Badge variant="destructive">
-            <AlertCircle className="w-3 h-3 mr-1" /> Off-Pace
-          </Badge>
-        );
-      case "Behind":
-        return (
-          <Badge variant="destructive">
-            <AlertCircle className="w-3 h-3 mr-1" /> Behind Pace
-          </Badge>
-        );
-      case "Requirement Met":
-        return (
-          <Badge className="bg-blue-500 hover:bg-blue-600 text-white">
-            <CheckCircle2 className="w-3 h-3 mr-1" /> Requirement Met
-          </Badge>
-        );
-      case "Onboarding":
-        return (
-          <Badge variant="secondary">
-            <Clock className="w-3 h-3 mr-1" /> Onboarding
-            {stats.onboardingEndDate &&
-            !isNaN(stats.onboardingEndDate.getTime())
-              ? ` (until ${format(stats.onboardingEndDate, "MMM d, yyyy")})`
-              : ""}
-          </Badge>
-        );
-      case "Inactive":
-        return (
-          <Badge variant="outline" className="text-muted-foreground">
-            <UserMinus className="w-3 h-3 mr-1" /> Inactive
-          </Badge>
-        );
-    }
-  };
-
   const avgVisits = (() => {
     const { startDate } = fyBounds;
     const startMonth = startDate.getMonth();
@@ -184,14 +132,63 @@ export function StatusPaceCard({
 
   // Derive status from the NEW pace projection (Visits per Week Needed ÷
   // Weeks Left through Nov 30) so the badge matches the card math, instead
-  // of the legacy getPaceAndStatus calculation.
+  // of the legacy getPaceAndStatus calculation. Full-timers are only "On
+  // Pace" or "Behind" — never "Requirement Met" (that's part-timer only).
   const projectedStatus = (() => {
     if (isPartTime) return stats.status; // part-timers keep weekly-pace logic
     if (stats.status === "Inactive") return "Inactive";
     if (stats.status === "Onboarding") return "Onboarding";
-    if (pace.visitsPerWeekNeeded <= 0) return "Requirement Met";
     return pace.visitsPerWeekNeeded > pace.requiredPace ? "Behind" : "On Pace";
   })();
+
+  const getStatusBadge = () => {
+    const displayStatus =
+      isPartTime && projectedStatus === "Onboarding"
+        ? "On Pace"
+        : projectedStatus;
+    switch (displayStatus) {
+      case "On Pace":
+        return (
+          <Badge className="bg-green-500 hover:bg-green-600 text-white">
+            <TrendingUp className="w-3 h-3 mr-1" /> On Pace
+          </Badge>
+        );
+      case "Off-Pace":
+        return (
+          <Badge variant="destructive">
+            <AlertCircle className="w-3 h-3 mr-1" /> Off-Pace
+          </Badge>
+        );
+      case "Behind":
+        return (
+          <Badge variant="destructive">
+            <AlertCircle className="w-3 h-3 mr-1" /> Behind Pace
+          </Badge>
+        );
+      case "Requirement Met":
+        return (
+          <Badge className="bg-blue-500 hover:bg-blue-600 text-white">
+            <CheckCircle2 className="w-3 h-3 mr-1" /> Requirement Met
+          </Badge>
+        );
+      case "Onboarding":
+        return (
+          <Badge variant="secondary">
+            <Clock className="w-3 h-3 mr-1" /> Onboarding
+            {stats.onboardingEndDate &&
+            !isNaN(stats.onboardingEndDate.getTime())
+              ? ` (until ${format(stats.onboardingEndDate, "MMM d, yyyy")})`
+              : ""}
+          </Badge>
+        );
+      case "Inactive":
+        return (
+          <Badge variant="outline" className="text-muted-foreground">
+            <UserMinus className="w-3 h-3 mr-1" /> Inactive
+          </Badge>
+        );
+    }
+  };
 
   return (
     <Card>
