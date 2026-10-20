@@ -28,6 +28,9 @@ import DemoWeeklyHoursPage from "./pages/DemoWeeklyHoursPage";
 import DemoMonthlyBreakdownPage from "./pages/DemoMonthlyBreakdownPage";
 import DemoTimeOffPage from "./pages/DemoTimeOffPage";
 import DemoPtoBalancePage from "./pages/DemoPtoBalancePage";
+import MaintenancePage from "./pages/MaintenancePage";
+import MaintenanceAdminPage from "./pages/MaintenanceAdminPage";
+import { useMaintenanceGate } from "@/lib/maintenance";
 import NotFound from "./pages/NotFound";
 
 const ProtectedRoute = ({
@@ -86,6 +89,12 @@ const AppRoutes = () => {
   } = useUser();
   const location = useLocation();
 
+  // Maintenance gate: blocks non-admins from clinician-facing pages while
+  // an admin is working on the site. Admins always bypass so they can turn
+  // it off. Login + admin routes are never blocked.
+  const isAdmin = role === "Admin";
+  const maintenanceBlocked = useMaintenanceGate(isAdmin);
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center text-xl">
@@ -96,6 +105,19 @@ const AppRoutes = () => {
 
   const defaultPath = role === "Admin" && !isClinician ? "/admin" : "/";
   const from = (location.state as any)?.from?.pathname || defaultPath;
+
+  // Clinician-facing routes that should be hidden during maintenance.
+  const isClinicianRoute =
+    location.pathname === "/" ||
+    location.pathname === "/calendar" ||
+    location.pathname === "/weekly-hours" ||
+    location.pathname === "/monthly-breakdown" ||
+    location.pathname === "/time-off" ||
+    location.pathname === "/pto-balance";
+
+  if (maintenanceBlocked && isClinicianRoute) {
+    return <MaintenancePage />;
+  }
 
   // Dual-role users (Admin + Clinician) can visit "/" to see their own scorecard.
   // Pure admins get redirected to /admin — UNLESS they're previewing a clinician.
@@ -210,6 +232,16 @@ const AppRoutes = () => {
           <ProtectedRoute allowedRoles={["Admin"]}>
             <Layout>
               <YearSetupPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/maintenance"
+        element={
+          <ProtectedRoute allowedRoles={["Admin"]}>
+            <Layout>
+              <MaintenanceAdminPage />
             </Layout>
           </ProtectedRoute>
         }
