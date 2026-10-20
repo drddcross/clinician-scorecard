@@ -63,14 +63,26 @@ export function computePrintableCalc(
   // free month — visits count through Dec 31, but deficit/surplus only runs
   // through Nov 30.
   const pace = settings
-    ? computePaceProjection(profile, clinicianLogs, currentDate, settings, reportEndDate)
+    ? computePaceProjection(
+        profile,
+        clinicianLogs,
+        currentDate,
+        settings,
+        reportEndDate,
+      )
     : null;
-  const requiredPace = pace ? pace.requiredPace : (stats.effectiveReq || 0) / 48;
-  const paceNeeded = pace ? pace.visitsPerWeekNeeded : stats.visitsPerWeekNeeded || 0;
+  const requiredPace = pace
+    ? pace.requiredPace
+    : (stats.effectiveReq || 0) / 48;
+  const paceNeeded = pace
+    ? pace.visitsPerWeekNeeded
+    : stats.visitsPerWeekNeeded || 0;
   const diffPerWeek = pace ? pace.diffPerWeek : paceNeeded - requiredPace;
   const isBehind = pace ? pace.isBehind : diffPerWeek > 0;
   const isAhead = pace ? pace.isAhead : diffPerWeek < 0;
-  const totalDiff = pace ? pace.totalDiff : diffPerWeek * (stats.weeksRemaining || 0);
+  const totalDiff = pace
+    ? pace.totalDiff
+    : diffPerWeek * (stats.weeksRemaining || 0);
 
   return {
     asOfDate,

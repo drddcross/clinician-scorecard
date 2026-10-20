@@ -8,8 +8,15 @@
 // fiscal year (Dec 31) for its internal weeksRemaining. We override the
 // pace-related fields here so the scorecard and deficit/surplus page
 // reflect the Nov 30 cutoff.
-import type { ClinicianProfile, GlobalSettings, MonthlyVisitLog } from "./calculations";
-import { getProratedRequirement, getTotalEarnedSinceProration } from "./calculations";
+import type {
+  ClinicianProfile,
+  GlobalSettings,
+  MonthlyVisitLog,
+} from "./calculations";
+import {
+  getProratedRequirement,
+  getTotalEarnedSinceProration,
+} from "./calculations";
 import { getPaceWeeksRemaining } from "./ptoWeeks";
 
 export interface PaceProjection {
@@ -36,8 +43,7 @@ export function computePaceProjection(
   const visitsPerWeekNeeded =
     weeksRemaining > 0 ? visitsRemaining / weeksRemaining : 0;
   const effectiveReq =
-    (settings.standardRequirement || 1014) -
-    (profile.exemptHours || 0) * 48;
+    (settings.standardRequirement || 1014) - (profile.exemptHours || 0) * 48;
   const requiredPace = Math.max(0, effectiveReq) / 48;
   const diffPerWeek = visitsPerWeekNeeded - requiredPace;
   const isBehind = diffPerWeek > 0;

@@ -41,9 +41,16 @@ export function getProrationStartDate(
   return getProbationStartDate(hireDate);
 }
 
-// Prorated requirement for the fiscal year.
-// Uses a day-based fraction (days worked ÷ total days in FY) instead of
-// weeks/52, which caused a ~0.3% overshoot that inflated established
+// Prorated requirement for the working year.
+// December is a FREE month — the working year ends Nov 30 (48 weeks).
+// Visits still COUNT through Dec 31 for accrual, but the requirement is
+// prorated over the working year (Jan 1 – Nov 30) so it matches the pace
+// projection window (which also ends Nov 30). Without this, the requirement
+// would include ~31 days of December that the clinician gets zero December
+// weeks to earn, inflating the "visits per week needed."
+//
+// Uses a day-based fraction (days worked ÷ total days in working year) instead
+// of weeks/52, which caused a ~0.3% overshoot that inflated established
 // employees' requirements above the annual target (e.g. 1200 → 1203).
 export function getProratedRequirement(
   profile: ClinicianProfile,
@@ -60,14 +67,18 @@ export function getProratedRequirement(
 
   const prorationStartDate = getProrationStartDate(profile, currentDate);
 
-  if (isAfter(prorationStartDate, endDate)) {
+  // The working year ends Nov 30 — December is a free month.
+  const workingYearEnd = new Date(currentDate.getFullYear(), 10, 30); // Nov 30
+
+  if (isAfter(prorationStartDate, workingYearEnd)) {
     return 0;
   }
 
-  // Day-based proration fraction, capped at 100%.
-  const daysInFY = differenceInDays(endDate, startDate) + 1;
-  const daysRemaining = differenceInDays(endDate, prorationStartDate) + 1;
-  const fraction = Math.min(1, daysRemaining / daysInFY);
+  // Day-based proration fraction over the working year, capped at 100%.
+  const daysInWorkingYear = differenceInDays(workingYearEnd, startDate) + 1;
+  const daysRemaining =
+    differenceInDays(workingYearEnd, prorationStartDate) + 1;
+  const fraction = Math.min(1, daysRemaining / daysInWorkingYear);
 
   return Math.round(effectiveReq * fraction);
 }
