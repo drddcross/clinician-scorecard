@@ -4,7 +4,6 @@ import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import {
   ClinicianProfile,
   MonthlyVisitLog,
-  getClinicianStats,
   GlobalSettings,
   ImportedDocument,
   loadSettingsAsync,
@@ -30,6 +29,7 @@ import {
   ShortVisitDetail,
 } from "@/lib/calculations";
 import { computeLatestReportEndDate as getLatestReportEndDate } from "@/lib/reportEndDate";
+import { buildCliniciansWithStats } from "@/lib/clinicianStatsHelpers";
 import { DailyAvailabilityEditor } from "@/components/DailyAvailabilityEditor";
 import { AttendanceReportsTab } from "@/components/AttendanceReportsTab";
 import { ManualShortVisitsEditor } from "@/components/ManualShortVisitsEditor";
@@ -273,38 +273,13 @@ export default function AdminDashboard() {
   // Use the latest report end date as the "as of" date for pace calculations
   const latestReportEndDate = getLatestReportEndDate(imports);
 
-  const cliniciansWithStats = clinicians.map((c) => {
-    // Match logs by ID, with name-based fallback for ID mismatches (local_ → SP)
-    const normalizeName = (n: string) =>
-      n
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "");
-    const clinicianLogs = logs.filter((l) => {
-      // Primary match: by clinician ID
-      if (l.clinicianId === c.id) return true;
-      // Fallback 1: by stored clinician name on the log
-      if (
-        l.clinicianName &&
-        normalizeName(l.clinicianName) === normalizeName(c.name)
-      )
-        return true;
-      // Fallback 2: look up the clinician by the log's clinicianId and compare names
-      const logClinician = clinicians.find((cc) => cc.id === l.clinicianId);
-      return (
-        logClinician &&
-        normalizeName(logClinician.name) === normalizeName(c.name)
-      );
-    });
-    const stats = getClinicianStats(
-      c,
-      clinicianLogs,
-      currentDate,
-      settings,
-      latestReportEndDate,
-    );
-    return { profile: c, stats };
-  });
+  const cliniciansWithStats = buildCliniciansWithStats(
+    clinicians,
+    logs,
+    currentDate,
+    settings,
+    latestReportEndDate,
+  );
 
   // Sort: Alphabetical by name
   cliniciansWithStats.sort((a, b) =>
@@ -575,7 +550,7 @@ export default function AdminDashboard() {
                         <p className="text-3xl font-bold text-green-600">
                           {
                             cliniciansWithStats.filter(
-                              (c) => c.stats.status === "On Pace",
+                              (c) => c.projectedStatus === "On Pace",
                             ).length
                           }
                         </p>
@@ -600,8 +575,8 @@ export default function AdminDashboard() {
                           {
                             cliniciansWithStats.filter(
                               (c) =>
-                                c.stats.status === "Behind" ||
-                                c.stats.status === "Off-Pace",
+                                c.projectedStatus === "Behind" ||
+                                c.projectedStatus === "Off-Pace",
                             ).length
                           }
                         </p>
@@ -625,7 +600,7 @@ export default function AdminDashboard() {
                         <p className="text-3xl font-bold text-blue-600">
                           {
                             cliniciansWithStats.filter(
-                              (c) => c.stats.status === "Onboarding",
+                              (c) => c.projectedStatus === "Onboarding",
                             ).length
                           }
                         </p>
@@ -688,18 +663,20 @@ export default function AdminDashboard() {
                     </CardTitle>
                     <CardDescription>
                       {
-                        cliniciansWithStats.filter(({ stats }) => {
-                          if (rosterFilter === "onpace")
-                            return stats.status === "On Pace";
-                          if (rosterFilter === "behind")
-                            return (
-                              stats.status === "Behind" ||
-                              stats.status === "Off-Pace"
-                            );
-                          if (rosterFilter === "onboarding")
-                            return stats.status === "Onboarding";
-                          return true;
-                        }).length
+                        cliniciansWithStats.filter(
+                          ({ stats, projectedStatus }) => {
+                            if (rosterFilter === "onpace")
+                              return projectedStatus === "On Pace";
+                            if (rosterFilter === "behind")
+                              return (
+                                projectedStatus === "Behind" ||
+                                projectedStatus === "Off-Pace"
+                              );
+                            if (rosterFilter === "onboarding")
+                              return projectedStatus === "Onboarding";
+                            return true;
+                          },
+                        ).length
                       }{" "}
                       clinicians
                     </CardDescription>
@@ -767,19 +744,19 @@ export default function AdminDashboard() {
                   </TableHeader>
                   <TableBody>
                     {cliniciansWithStats
-                      .filter(({ stats }) => {
+                      .filter(({ stats, projectedStatus }) => {
                         if (rosterFilter === "onpace")
-                          return stats.status === "On Pace";
+                          return projectedStatus === "On Pace";
                         if (rosterFilter === "behind")
                           return (
-                            stats.status === "Behind" ||
-                            stats.status === "Off-Pace"
+                            projectedStatus === "Behind" ||
+                            projectedStatus === "Off-Pace"
                           );
                         if (rosterFilter === "onboarding")
-                          return stats.status === "Onboarding";
+                          return projectedStatus === "Onboarding";
                         return true; // "all" or null
                       })
-                      .map(({ profile, stats }) => (
+                      .map(({ profile, stats, projectedStatus }) => (
                         <TableRow
                           key={profile.id}
                           className="cursor-pointer hover:bg-muted/50 transition-colors"
@@ -862,7 +839,9 @@ export default function AdminDashboard() {
                               </span>
                             )}
                           </TableCell>
-                          <TableCell>{getStatusBadge(stats.status)}</TableCell>
+                          <TableCell>
+                            {getStatusBadge(projectedStatus)}
+                          </TableCell>
                           <TableCell className="text-right">
                             {profile.employmentType === "Part-Time"
                               ? "8–16/wk"
@@ -924,9 +903,9 @@ export default function AdminDashboard() {
                                     1,
                                   );
                                 })()
-                              : stats.status === "Onboarding" ||
-                                  stats.status === "Requirement Met" ||
-                                  stats.status === "Inactive"
+                              : projectedStatus === "Onboarding" ||
+                                  projectedStatus === "Requirement Met" ||
+                                  projectedStatus === "Inactive"
                                 ? "-"
                                 : (stats.visitsPerWeekNeeded || 0).toFixed(1)}
                           </TableCell>

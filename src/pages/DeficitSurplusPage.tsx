@@ -127,6 +127,20 @@ export default function DeficitSurplusPage() {
       const isBehind = pace.isBehind;
       const isAhead = pace.isAhead;
 
+      // Derive status from the SAME pace projection used for the
+      // surplus/deficit columns (not the legacy getClinicianStats status,
+      // which uses earned-since-proration + Dec 31 weeks and can disagree
+      // with the projection). Mirrors StatusPaceCard's projectedStatus.
+      const projectedStatus = (() => {
+        if (isPartTime) return stats.status;
+        if (stats.status === "Inactive") return "Inactive";
+        if (stats.status === "Onboarding") return "Onboarding";
+        if (pace.visitsPerWeekNeeded <= 0) return "Requirement Met";
+        return pace.visitsPerWeekNeeded > pace.requiredPace
+          ? "Behind"
+          : "On Pace";
+      })();
+
       return {
         profile: c,
         isPartTime,
@@ -136,7 +150,7 @@ export default function DeficitSurplusPage() {
         totalDiff,
         isBehind,
         isAhead,
-        status: stats.status,
+        status: projectedStatus,
         weeksRemaining: pace.weeksRemaining,
       };
     })

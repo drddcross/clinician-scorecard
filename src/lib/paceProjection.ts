@@ -66,3 +66,30 @@ export function computePaceProjection(
     isAhead,
   };
 }
+
+// Derive a display status from the pace projection so the badge matches the
+// card math (instead of the legacy getClinicianStats status, which uses
+// earned-since-proration + Dec 31 weeks and can disagree with the projection).
+// Mirrors the projectedStatus logic in StatusPaceCard / DeficitSurplusPage.
+export function getProjectedStatus(
+  profile: ClinicianProfile,
+  logs: MonthlyVisitLog[],
+  currentDate: Date,
+  settings: GlobalSettings,
+  asOfDate: Date | null,
+  legacyStatus: string,
+): string {
+  const isPartTime = profile.employmentType === "Part-Time";
+  if (isPartTime) return legacyStatus;
+  if (legacyStatus === "Inactive") return "Inactive";
+  if (legacyStatus === "Onboarding") return "Onboarding";
+  const pace = computePaceProjection(
+    profile,
+    logs,
+    currentDate,
+    settings,
+    asOfDate,
+  );
+  if (pace.visitsPerWeekNeeded <= 0) return "Requirement Met";
+  return pace.visitsPerWeekNeeded > pace.requiredPace ? "Behind" : "On Pace";
+}
