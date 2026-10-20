@@ -23,6 +23,7 @@ interface PrintableScorecardProps {
   carryover?: number;
   availableBalance?: number | null;
   timeOffHoursTaken?: number;
+  settings?: GlobalSettings;
 }
 
 // CACTS brand greens (match favicon + design tokens)
@@ -120,6 +121,7 @@ export function PrintableScorecard({
   carryover = 0,
   availableBalance = null,
   timeOffHoursTaken = 0,
+  settings,
 }: PrintableScorecardProps) {
   const calc = computePrintableCalc(
     profile,
@@ -128,6 +130,7 @@ export function PrintableScorecard({
     fyBounds,
     reportEndDate,
     currentDate,
+    settings,
   );
   const { asOfDate, avgFullYear } = calc;
 

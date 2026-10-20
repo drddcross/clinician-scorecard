@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { exportDeficitSurplusCsv } from "@/lib/deficitSurplusCsv";
+import { computePaceProjection } from "@/lib/paceProjection";
 
 export default function DeficitSurplusPage() {
   const currentDate = new Date();
@@ -109,14 +110,22 @@ export default function DeficitSurplusPage() {
       );
 
       const isPartTime = c.employmentType === "Part-Time";
-      // For full-timers: deficit/surplus based on pace vs original pace (Req/48).
-      // diffPerWeek = paceNeeded - requiredPace (positive = behind, negative = ahead)
-      const requiredPace = (stats.effectiveReq || 0) / 48;
-      const paceNeeded = stats.visitsPerWeekNeeded || 0;
-      const diffPerWeek = isPartTime ? 0 : paceNeeded - requiredPace;
-      const totalDiff = diffPerWeek * (stats.weeksRemaining || 0);
-      const isBehind = diffPerWeek > 0;
-      const isAhead = diffPerWeek < 0;
+      // Pace is projected through Nov 30 (48-week working year). December is a
+      // free month — visits count through Dec 31, but deficit/surplus only
+      // runs through Nov 30.
+      const pace = computePaceProjection(
+        c,
+        clinicianLogs,
+        currentDate,
+        settings,
+        latestReportEndDate,
+      );
+      const requiredPace = pace.requiredPace;
+      const paceNeeded = pace.visitsPerWeekNeeded;
+      const diffPerWeek = isPartTime ? 0 : pace.diffPerWeek;
+      const totalDiff = diffPerWeek * pace.weeksRemaining;
+      const isBehind = pace.isBehind;
+      const isAhead = pace.isAhead;
 
       return {
         profile: c,
@@ -128,7 +137,7 @@ export default function DeficitSurplusPage() {
         isBehind,
         isAhead,
         status: stats.status,
-        weeksRemaining: stats.weeksRemaining || 0,
+        weeksRemaining: pace.weeksRemaining,
       };
     })
     .sort((a, b) => a.profile.name.localeCompare(b.profile.name));

@@ -1,11 +1,17 @@
 // PTO surplus/deficit is evaluated through Nov 30 (the 48-week working year),
 // even though visits continue to count through December for accrual. This
 // mirrors getWeeksRemaining but uses Nov 30 as the period end instead of Dec 31.
+//
+// Pace (deficit/surplus, visits/week needed) is ALSO evaluated through Nov 30:
+// December is a "free month" — visits still count toward the annual
+// requirement through Dec 31, but the pace projection only runs through Nov 30.
+// getPaceWeeksRemaining is the same calculation, exported separately for
+// clarity at call sites.
 import { differenceInDays, isBefore, isAfter } from "date-fns";
 import { getProrationStartDate } from "./calculations";
 import type { ClinicianProfile } from "./calculations";
 
-export function getPtoWeeksRemaining(
+function weeksRemainingThroughNov30(
   currentDate: Date,
   profile?: ClinicianProfile,
   asOfDate?: Date | null,
@@ -30,4 +36,22 @@ export function getPtoWeeksRemaining(
 
   if (isAfter(today, endDate)) return 0;
   return differenceInDays(endDate, today) / 7;
+}
+
+export function getPtoWeeksRemaining(
+  currentDate: Date,
+  profile?: ClinicianProfile,
+  asOfDate?: Date | null,
+): number {
+  return weeksRemainingThroughNov30(currentDate, profile, asOfDate);
+}
+
+// Pace weeks remaining — weeks through Nov 30. December is a free month:
+// visits count through Dec 31, but pace is projected only through Nov 30.
+export function getPaceWeeksRemaining(
+  currentDate: Date,
+  profile?: ClinicianProfile,
+  asOfDate?: Date | null,
+): number {
+  return weeksRemainingThroughNov30(currentDate, profile, asOfDate);
 }

@@ -22,6 +22,10 @@ import {
   type getClinicianStats,
 } from "@/lib/calculations";
 import { avgVisitsPerWeek, weeklyAppointmentsAvg } from "@/lib/avgVisits";
+import {
+  computePaceProjection,
+  type PaceProjection,
+} from "@/lib/paceProjection";
 
 interface StatusPaceCardProps {
   profile: ClinicianProfile;
@@ -30,6 +34,8 @@ interface StatusPaceCardProps {
   clinicianLogs: MonthlyVisitLog[];
   fyBounds: { name: string; startDate: Date; endDate: Date };
   reportEndDate?: Date | null;
+  settings?: any;
+  currentDate?: Date;
 }
 
 export function StatusPaceCard({
@@ -39,6 +45,8 @@ export function StatusPaceCard({
   clinicianLogs,
   fyBounds,
   reportEndDate,
+  settings,
+  currentDate,
 }: StatusPaceCardProps) {
   const [avgRange, setAvgRange] = useState<"full-year" | "since-rampup">(
     "full-year",
@@ -148,15 +156,40 @@ export function StatusPaceCard({
       ? weeklyApptsSinceRampUp
       : weeklyApptsFullYear;
 
-  // Original pace keeps exemptions (effectiveReq) but uses NO proration.
-  // diff per week = pace needed − original pace (positive = behind, negative = ahead).
-  // Total diff (year) = diff per week × weeks remaining.
-  const requiredPace = (stats.effectiveReq || 0) / 48;
-  const paceNeeded = stats.visitsPerWeekNeeded || 0;
-  const diffPerWeek = paceNeeded - requiredPace;
-  const isBehind = diffPerWeek > 0;
-  const isAhead = diffPerWeek < 0;
-  const totalDiff = diffPerWeek * (stats.weeksRemaining || 0);
+  // Pace is projected through Nov 30 (the 48-week working year). December is
+  // a free month — visits still count toward the annual requirement (Dec 31),
+  // but the deficit/surplus projection only runs through Nov 30.
+  const pace: PaceProjection = (() => {
+    if (settings && currentDate) {
+      return computePaceProjection(
+        profile,
+        clinicianLogs,
+        currentDate,
+        settings,
+        reportEndDate ?? null,
+      );
+    }
+    // Fallback (no settings passed): use stats' values directly.
+    const requiredPace = (stats.effectiveReq || 0) / 48;
+    const paceNeeded = stats.visitsPerWeekNeeded || 0;
+    const diffPerWeek = paceNeeded - requiredPace;
+    const totalDiff = diffPerWeek * (stats.weeksRemaining || 0);
+    return {
+      visitsPerWeekNeeded: paceNeeded,
+      weeksRemaining: stats.weeksRemaining || 0,
+      requiredPace,
+      diffPerWeek,
+      totalDiff,
+      isBehind: diffPerWeek > 0,
+      isAhead: diffPerWeek < 0,
+    };
+  })();
+  const requiredPace = pace.requiredPace;
+  const paceNeeded = pace.visitsPerWeekNeeded;
+  const diffPerWeek = pace.diffPerWeek;
+  const isBehind = pace.isBehind;
+  const isAhead = pace.isAhead;
+  const totalDiff = pace.totalDiff;
 
   return (
     <Card>

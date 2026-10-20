@@ -321,6 +321,7 @@ export default function ClinicianDashboard() {
               : null
           }
           timeOffHoursTaken={timeOffHoursTaken}
+          settings={safeSettings}
         />
       </div>
 
@@ -586,6 +587,8 @@ export default function ClinicianDashboard() {
             clinicianLogs={clinicianLogs}
             fyBounds={fyBounds}
             reportEndDate={reportEndDate}
+            settings={safeSettings}
+            currentDate={currentDate}
           />
           <Card>
             <CardHeader>

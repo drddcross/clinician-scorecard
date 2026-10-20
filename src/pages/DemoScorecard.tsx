@@ -88,6 +88,7 @@ export default function DemoScorecard() {
           carryover={carryover}
           availableBalance={null}
           timeOffHoursTaken={0}
+          settings={settings}
         />
       </div>
 
@@ -320,6 +321,8 @@ export default function DemoScorecard() {
             clinicianLogs={logs}
             fyBounds={fyBounds}
             reportEndDate={null}
+            settings={settings}
+            currentDate={currentDate}
           />
           <Card>
             <CardHeader>

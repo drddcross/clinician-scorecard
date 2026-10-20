@@ -3,6 +3,7 @@
 import type { ClinicianProfile, MonthlyVisitLog } from "@/lib/calculations";
 import { getProrationStartDate } from "@/lib/calculations";
 import { avgVisitsPerWeek, weeklyAppointmentsAvg } from "@/lib/avgVisits";
+import { computePaceProjection } from "@/lib/paceProjection";
 
 export interface PrintableCalc {
   asOfDate: Date;
@@ -27,6 +28,7 @@ export function computePrintableCalc(
   fyBounds: { startDate: Date; endDate: Date },
   reportEndDate: Date | null,
   currentDate: Date,
+  settings?: any,
 ): PrintableCalc {
   const asOfDate = (() => {
     let d: Date;
@@ -57,12 +59,18 @@ export function computePrintableCalc(
     ? weeklyAppointmentsAvg(clinicianLogs, rampUpStart, asOfDate)
     : weeklyAppts;
 
-  const requiredPace = (stats.effectiveReq || 0) / 48;
-  const paceNeeded = stats.visitsPerWeekNeeded || 0;
-  const diffPerWeek = paceNeeded - requiredPace;
-  const isBehind = diffPerWeek > 0;
-  const isAhead = diffPerWeek < 0;
-  const totalDiff = diffPerWeek * (stats.weeksRemaining || 0);
+  // Pace is projected through Nov 30 (48-week working year). December is a
+  // free month — visits count through Dec 31, but deficit/surplus only runs
+  // through Nov 30.
+  const pace = settings
+    ? computePaceProjection(profile, clinicianLogs, currentDate, settings, reportEndDate)
+    : null;
+  const requiredPace = pace ? pace.requiredPace : (stats.effectiveReq || 0) / 48;
+  const paceNeeded = pace ? pace.visitsPerWeekNeeded : stats.visitsPerWeekNeeded || 0;
+  const diffPerWeek = pace ? pace.diffPerWeek : paceNeeded - requiredPace;
+  const isBehind = pace ? pace.isBehind : diffPerWeek > 0;
+  const isAhead = pace ? pace.isAhead : diffPerWeek < 0;
+  const totalDiff = pace ? pace.totalDiff : diffPerWeek * (stats.weeksRemaining || 0);
 
   return {
     asOfDate,
