@@ -52,9 +52,14 @@ export function StatusPaceCard({
     "full-year",
   );
 
+  // getStatusBadge derives status from the NEW pace projection (computed
+  // below) so the badge matches the card math. See projectedStatus after pace.
+
   const getStatusBadge = () => {
     const displayStatus =
-      isPartTime && stats.status === "Onboarding" ? "On Pace" : stats.status;
+      isPartTime && projectedStatus === "Onboarding"
+        ? "On Pace"
+        : projectedStatus;
     switch (displayStatus) {
       case "On Pace":
         return (
@@ -177,6 +182,17 @@ export function StatusPaceCard({
   const isAhead = pace.isAhead;
   const totalDiff = pace.totalDiff;
 
+  // Derive status from the NEW pace projection (Visits per Week Needed ÷
+  // Weeks Left through Nov 30) so the badge matches the card math, instead
+  // of the legacy getPaceAndStatus calculation.
+  const projectedStatus = (() => {
+    if (isPartTime) return stats.status; // part-timers keep weekly-pace logic
+    if (stats.status === "Inactive") return "Inactive";
+    if (stats.status === "Onboarding") return "Onboarding";
+    if (pace.visitsPerWeekNeeded <= 0) return "Requirement Met";
+    return pace.visitsPerWeekNeeded > pace.requiredPace ? "Behind" : "On Pace";
+  })();
+
   return (
     <Card>
       <CardHeader>
@@ -191,16 +207,15 @@ export function StatusPaceCard({
         <div className="flex flex-col items-center justify-center py-2">
           <div className="scale-150">{getStatusBadge()}</div>
           {!isPartTime &&
-            stats.status !== "Onboarding" &&
-            stats.status !== "Requirement Met" &&
-            stats.status !== "Inactive" && (
+            projectedStatus !== "Onboarding" &&
+            projectedStatus !== "Requirement Met" &&
+            projectedStatus !== "Inactive" && (
               <p className="text-sm text-center text-muted-foreground max-w-[250px] mt-4">
-                You need to average{" "}
-                {(stats.visitsPerWeekNeeded || 0).toFixed(1)} visits per week to
+                You need to average {paceNeeded.toFixed(1)} visits per week to
                 hit your goal.
               </p>
             )}
-          {isPartTime && stats.status !== "Onboarding" && (
+          {isPartTime && projectedStatus !== "Onboarding" && (
             <p className="text-sm text-center text-muted-foreground max-w-[250px] mt-4">
               {Number(avgVisits) >= 8
                 ? `Averaging ${avgVisits} visits/week — meeting the minimum of 8.`
