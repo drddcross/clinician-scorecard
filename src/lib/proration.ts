@@ -50,6 +50,11 @@ export function getProrationStartDate(
 // would include ~31 days of December that the clinician gets zero December
 // weeks to earn, inflating the "visits per week needed."
 //
+// The weekly release (exempt hours) is applied to the PRORATED weeks — the
+// number of working weeks the clinician actually counts (ramp-up end → Nov 30)
+// — rather than the full 48-week year. So a 5 hr/week release for someone who
+// only counts 29 prorated weeks reduces 5 × 29 visits, not 5 × 48.
+//
 // Uses a day-based fraction (days from ramp-up end to Nov 30 ÷ total days
 // Jan 1 – Nov 30) instead of weeks/52, which caused a ~0.3% overshoot that
 // inflated established employees' requirements above the annual target.
@@ -58,7 +63,12 @@ export function getProratedRequirement(
   currentDate: Date = new Date(),
   settings: GlobalSettings,
 ): number {
-  const effectiveReq = getEffectiveRequirement(profile, settings);
+  let baseRequirement = settings.standardRequirement;
+  if (profile.employmentType === "Part-Time") {
+    baseRequirement = settings.partTimeRequirement;
+  }
+  const exemptHours = profile.exemptHours || 0;
+
   const { startDate, endDate } = getCurrentFiscalYearBounds(currentDate);
   const hireDate = startOfDay(profile.hireDate);
 
@@ -81,7 +91,13 @@ export function getProratedRequirement(
     differenceInDays(workingYearEnd, prorationStartDate) + 1;
   const fraction = Math.min(1, daysRemaining / daysInWorkingYear);
 
-  return Math.round(effectiveReq * fraction);
+  // Prorate the BASE requirement (before release) over the working year.
+  const proratedBase = baseRequirement * fraction;
+  // Apply the weekly release to the PRORATED weeks the clinician counts.
+  const proratedWeeks = daysRemaining / 7;
+  const releaseReduction = exemptHours * proratedWeeks;
+
+  return Math.round(Math.max(0, proratedBase - releaseReduction));
 }
 
 // Ramp-up end date: only new employees have a ramp-up period.
