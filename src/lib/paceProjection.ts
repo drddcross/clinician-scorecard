@@ -7,9 +7,11 @@
 //     48-week working year). December is a "free month" for the snapshot.
 //
 // Earned visits count the FULL fiscal year (all visits earned this year)
-// toward the goal, but the requirement stays PRORATED over the working
-// year (Jan 1 – Nov 30). Applied on top of getClinicianStats, which still
-// uses the full fiscal year (Dec 31) for its internal weeksRemaining.
+// toward the goal, but the requirement stays PRORATED from the end of the
+// ramp-up period through Nov 30 (NOT Jan 1 — proration starts when ramp-up
+// ends: April 1 for established employees, probation start for new hires).
+// Applied on top of getClinicianStats, which still uses the full fiscal
+// year (Dec 31) for its internal weeksRemaining.
 import type {
   ClinicianProfile,
   GlobalSettings,

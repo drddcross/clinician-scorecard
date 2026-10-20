@@ -41,17 +41,18 @@ export function getProrationStartDate(
   return getProbationStartDate(hireDate);
 }
 
-// Prorated requirement for the working year.
+// Prorated requirement — proration starts at the END of the ramp-up period
+// (April 1 for established employees, probation start for new hires), NOT Jan 1.
 // December is a FREE month — the working year ends Nov 30 (48 weeks).
 // Visits still COUNT through Dec 31 for accrual, but the requirement is
-// prorated over the working year (Jan 1 – Nov 30) so it matches the pace
+// prorated from the ramp-up end through Nov 30 so it matches the pace
 // projection window (which also ends Nov 30). Without this, the requirement
 // would include ~31 days of December that the clinician gets zero December
 // weeks to earn, inflating the "visits per week needed."
 //
-// Uses a day-based fraction (days worked ÷ total days in working year) instead
-// of weeks/52, which caused a ~0.3% overshoot that inflated established
-// employees' requirements above the annual target (e.g. 1200 → 1203).
+// Uses a day-based fraction (days from ramp-up end to Nov 30 ÷ total days
+// Jan 1 – Nov 30) instead of weeks/52, which caused a ~0.3% overshoot that
+// inflated established employees' requirements above the annual target.
 export function getProratedRequirement(
   profile: ClinicianProfile,
   currentDate: Date = new Date(),
