@@ -17,10 +17,7 @@ import type {
   GlobalSettings,
   MonthlyVisitLog,
 } from "./calculations";
-import {
-  getProratedRequirement,
-  getTotalEarnedSinceProration,
-} from "./calculations";
+import { getProratedRequirement, getTotalEarned } from "./calculations";
 import { getPaceWeeksRemaining, getPtoWeeksRemaining } from "./ptoWeeks";
 
 export interface PaceProjection {
@@ -42,8 +39,10 @@ export function computePaceProjection(
   asOfDate: Date | null,
 ): PaceProjection {
   const proratedReq = getProratedRequirement(profile, currentDate, settings);
-  // Visits Remaining card value = prorated requirement − earned after ramp-up.
-  const earned = getTotalEarnedSinceProration(logs, profile, currentDate);
+  // Visits Remaining card value = prorated requirement − total earned (full FY).
+  // Must match the "Visits Remaining" card on the scorecard so the pace
+  // (Visits per Week Needed = Visits Remaining ÷ Weeks Left) is consistent.
+  const earned = getTotalEarned(logs, profile, currentDate);
   const visitsRemaining = Math.max(0, proratedReq - earned);
   // "Visits per Week Needed" = Visits Remaining card ÷ Weeks Left card (Nov 30).
   const weeksForPace = getPtoWeeksRemaining(currentDate, profile, asOfDate);
