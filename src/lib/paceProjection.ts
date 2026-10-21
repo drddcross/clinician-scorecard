@@ -21,7 +21,7 @@ import {
   getProratedRequirement,
   getTotalEarnedSinceProration,
 } from "./calculations";
-import { getPaceWeeksRemaining, getPtoWeeksRemaining } from "./ptoWeeks";
+import { getPaceWeeksRemaining, getPaceWeeksThroughDec31 } from "./ptoWeeks";
 
 export interface PaceProjection {
   visitsPerWeekNeeded: number; // visitsRemaining ÷ weeks through Dec 30
@@ -45,8 +45,9 @@ export function computePaceProjection(
   // Visits Remaining card value = prorated requirement − earned after ramp-up.
   const earned = getTotalEarnedSinceProration(logs, profile, currentDate);
   const visitsRemaining = Math.max(0, proratedReq - earned);
-  // "Visits per Week Needed" = Visits Remaining card ÷ Weeks Left card (Nov 30).
-  const weeksForPace = getPtoWeeksRemaining(currentDate, profile, asOfDate);
+  // "Visits per Week Needed" = Visits Remaining card ÷ weeks through Dec 31
+  // (clinicians get until end of year to hit their number).
+  const weeksForPace = getPaceWeeksThroughDec31(currentDate, profile, asOfDate);
   // Deficit/surplus is projected through Nov 30 (48-week working year).
   const weeksForDeficit = getPaceWeeksRemaining(currentDate, profile, asOfDate);
   const visitsPerWeekNeeded =
