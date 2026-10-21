@@ -16,6 +16,7 @@ export interface TimeOffContext {
   time_off_hours_taken: number; // total hours already taken off this year (computed from timeOffTaken entries)
   carryover_hours?: number; // PTO balance carried over from the previous fiscal year (full-timers only)
   pto_relief_hours?: number; // admin-granted relief hours added to available balance
+  transition_curve_hours?: number; // transition-year curve hrs to relieve negative balances (clip at 0)
 }
 
 export interface TimeOffRequestInput {
@@ -42,6 +43,7 @@ export interface TimeOffEvaluationResult {
   hours_per_day_off: number;
   carryover_hours: number;
   pto_relief_hours: number;
+  transition_curve_hours: number;
   available_balance: number;
   balance_after: number;
 
@@ -124,6 +126,8 @@ export function evaluateTimeOffRequest(
   // Balance = carryover from prior year + accrued PTO + pace impact − time off taken + admin relief
   const carryover = context.carryover_hours || 0;
   const pto_relief = context.pto_relief_hours || 0;
+  const curve = context.transition_curve_hours || 0;
+  // Natural balance before any transition-year curve.
   let available_balance = round1(
     carryover +
       accrued_pto_hours +
@@ -131,6 +135,12 @@ export function evaluateTimeOffRequest(
       time_off_hours_taken +
       pto_relief,
   );
+  // Transition-year curve: when applied, reduce a negative natural balance by
+  // the curve amount but never push it above 0 (clip at 0). A clinician with a
+  // natural positive balance is unaffected (no surplus created from the curve).
+  if (curve !== 0 && available_balance < 0) {
+    available_balance = Math.max(0, round1(available_balance + curve));
+  }
   available_balance = Math.max(-40, Math.min(120, available_balance));
 
   // Step 5 — Balance After Request
@@ -166,6 +176,7 @@ export function evaluateTimeOffRequest(
       hours_per_day_off,
       carryover_hours: carryover,
       pto_relief_hours: pto_relief,
+      transition_curve_hours: curve,
       available_balance,
       balance_after,
       decision: "DENIED",
@@ -245,6 +256,7 @@ export function evaluateTimeOffRequest(
     hours_per_day_off,
     carryover_hours: carryover,
     pto_relief_hours: pto_relief,
+    transition_curve_hours: curve,
     available_balance,
     balance_after,
     decision,

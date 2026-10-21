@@ -21,6 +21,12 @@ export interface YearlySettings {
   ptoAccrualRate?: number; // clinical hrs worked per 1 PTO hr accrued (default 10)
   borrowingFloor?: number; // lowest allowed balance (default -40)
   borrowingCap?: number; // highest allowed balance (default 120)
+  // Transition-year "curve": hours to relieve ALL clinicians' negative PTO
+  // balances. When applied, a clinician's natural negative balance is reduced
+  // by the curve amount but never pushed above 0 (clipped at 0). Only applied
+  // to full-time clinicians. Admins can toggle a Curve card on scorecards.
+  transitionCurveHours?: number;
+  showCurveCard?: boolean;
 }
 
 export type YearlySettingsMap = Record<number, YearlySettings>;
@@ -46,6 +52,8 @@ export interface EffectiveSettings extends GlobalSettings {
   ptoAccrualRate: number;
   borrowingFloor: number;
   borrowingCap: number;
+  transitionCurveHours?: number; // transition-year curve hrs (default 0)
+  showCurveCard?: boolean; // show a Curve card on scorecards (default false)
 }
 
 function round1(n: number): number {
@@ -81,6 +89,8 @@ export function getEffectiveSettings(
     ptoAccrualRate: DEFAULT_PTO_ACCRUAL_RATE,
     borrowingFloor: DEFAULT_BORROWING_FLOOR,
     borrowingCap: DEFAULT_BORROWING_CAP,
+    transitionCurveHours: 0,
+    showCurveCard: false,
   };
   const y =
     (yearly || (base as any))?.[year] ?? (base as any).yearlySettings?.[year];
@@ -98,6 +108,8 @@ export function getEffectiveSettings(
     ptoAccrualRate: y.ptoAccrualRate ?? merged.ptoAccrualRate,
     borrowingFloor: y.borrowingFloor ?? merged.borrowingFloor,
     borrowingCap: y.borrowingCap ?? merged.borrowingCap,
+    transitionCurveHours: y.transitionCurveHours ?? merged.transitionCurveHours,
+    showCurveCard: y.showCurveCard ?? merged.showCurveCard,
   };
 }
 

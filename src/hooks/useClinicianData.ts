@@ -27,7 +27,7 @@ import {
 } from "@/lib/calculations";
 import { entryTimeOffHours } from "@/lib/timeOffTypes";
 import { computeLatestReportEndDate } from "@/lib/reportEndDate";
-import { computeYearEndCarryover } from "@/lib/yearSettings";
+import { computeYearEndCarryover, loadYearlySettingsAsync } from "@/lib/yearSettings";
 import type { TimeOffDateEntry } from "@/lib/timeOffTypes";
 import {
   evaluateTimeOffRequest,
@@ -41,6 +41,7 @@ import {
 } from "@/lib/ptoRelief";
 import { getPtoWeeksRemaining } from "@/lib/ptoWeeks";
 import { format } from "date-fns";
+import { getEffectiveSettings } from "@/lib/yearSettings";
 
 export interface ClinicianData {
   loading: boolean;
@@ -63,6 +64,8 @@ export interface ClinicianData {
   previewResult: ReturnType<typeof evaluateTimeOffRequest> | null;
   balancePercent: number;
   ptoReliefMap: import("@/lib/ptoRelief").PtoReliefMap;
+  transitionCurve: number; // transition-year curve hrs applied to negative balances (clip at 0)
+  showCurveCard: boolean; // admin toggle to show a Curve card on scorecards
   // helpers
   getShortVisitsForMonth: (
     month: number,
@@ -95,6 +98,8 @@ export function useClinicianData(): ClinicianData {
   const [shortVisits, setShortVisits] = useState<ShortVisitMonthly[]>([]);
   const [reportEndDate, setReportEndDate] = useState<Date | null>(null);
   const [ptoReliefMap, setPtoReliefMap] = useState<PtoReliefMap>({});
+  const [transitionCurve, setTransitionCurve] = useState<number>(0);
+  const [showCurveCard, setShowCurveCard] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -105,13 +110,14 @@ export function useClinicianData(): ClinicianData {
       );
       const isFullPageLoad = false;
       try {
-        const [s, c, sv, imp, relief] = await Promise.race([
+        const [s, c, sv, imp, relief, yearly] = await Promise.race([
           Promise.all([
             loadSettingsAsync(isFullPageLoad).catch(() => null as any),
             loadCliniciansAsync(isFullPageLoad).catch(() => [] as any[]),
             loadShortVisitsAsync(isFullPageLoad).catch(() => [] as any[]),
             loadImportsAsync(isFullPageLoad).catch(() => [] as any[]),
             loadPtoReliefAsync(isFullPageLoad).catch(() => ({}) as any),
+            loadYearlySettingsAsync(isFullPageLoad).catch(() => ({}) as any),
           ]),
           timeoutPromise,
         ]);
@@ -120,6 +126,14 @@ export function useClinicianData(): ClinicianData {
         setShortVisits(sv);
         setReportEndDate(computeLatestReportEndDate(imp));
         setPtoReliefMap(relief || {});
+        // Resolve the transition-year curve for the current fiscal year.
+        const eff = getEffectiveSettings(
+          s || defaultSettings,
+          currentDate.getFullYear(),
+          yearly || {},
+        );
+        setTransitionCurve(eff.transitionCurveHours ?? 0);
+        setShowCurveCard(eff.showCurveCard === true);
         const l = await Promise.race([
           loadLogsAsync(isFullPageLoad).catch(() => [] as any[]),
           timeoutPromise,
@@ -263,6 +277,7 @@ export function useClinicianData(): ClinicianData {
       pace_needed: stats.visitsPerWeekNeeded ?? 0,
       carryover_hours: carryover,
       pto_relief_hours: getReliefHours(ptoReliefMap, profile.id),
+      transition_curve_hours: transitionCurve,
       days_per_week_worked: (() => {
         const wd = profile.workingDays || {};
         const count = Object.values(wd).filter(Boolean).length;
@@ -287,7 +302,7 @@ export function useClinicianData(): ClinicianData {
         );
       })(),
     };
-  }, [profile, stats, carryover, currentDate, ptoReliefMap]);
+  }, [profile, stats, carryover, currentDate, ptoReliefMap, transitionCurve]);
 
   const previewResult = useMemo(
     () =>
@@ -377,6 +392,8 @@ export function useClinicianData(): ClinicianData {
     previewResult,
     balancePercent,
     ptoReliefMap,
+    transitionCurve,
+    showCurveCard,
     getShortVisitsForMonth,
     reloadShortVisits,
     saveTimeOffTaken,

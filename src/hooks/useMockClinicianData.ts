@@ -2,7 +2,7 @@
 // clinician (Jordan Rivera) with sample logs, short visits, and time-off
 // entries. Used by the demo sub-pages so the sidebar links on the Demo
 // Scorecard show populated content without touching SharePoint.
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
   ClinicianProfile,
   MonthlyVisitLog,
@@ -16,6 +16,7 @@ import { entryTimeOffHours } from "@/lib/timeOffTypes";
 import { MOCK_PROFILE, MOCK_LOGS, MOCK_SHORT_VISITS } from "@/lib/mockData";
 import type { TimeOffDateEntry } from "@/lib/timeOffTypes";
 import { computeYearEndCarryover } from "@/lib/yearSettings";
+import { loadYearlySettingsAsync, getEffectiveSettings } from "@/lib/yearSettings";
 import {
   evaluateTimeOffRequest,
   TimeOffContext,
@@ -28,6 +29,24 @@ export function useMockClinicianData(): ClinicianData {
   const currentDate = new Date();
   const fyBounds = getCurrentFiscalYearBounds(currentDate);
   const settings: GlobalSettings = { ...defaultSettings };
+
+  // Load the yearly settings so the demo reflects the admin-configured
+  // transition-year curve (and show-card toggle) for the current year.
+  const [transitionCurve, setTransitionCurve] = useState<number>(0);
+  const [showCurveCard, setShowCurveCard] = useState<boolean>(false);
+  useEffect(() => {
+    loadYearlySettingsAsync()
+      .then((yearly) => {
+        const eff = getEffectiveSettings(
+          settings,
+          currentDate.getFullYear(),
+          yearly || {},
+        );
+        setTransitionCurve(eff.transitionCurveHours ?? 0);
+        setShowCurveCard(eff.showCurveCard === true);
+      })
+      .catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const profile: ClinicianProfile = MOCK_PROFILE;
   const logs: MonthlyVisitLog[] = MOCK_LOGS;
@@ -105,6 +124,7 @@ export function useMockClinicianData(): ClinicianData {
       pace_needed: stats.visitsPerWeekNeeded ?? 0,
       carryover_hours: carryover,
       pto_relief_hours: 8,
+      transition_curve_hours: transitionCurve,
       days_per_week_worked: (() => {
         const wd = profile.workingDays || {};
         const count = Object.values(wd).filter(Boolean).length;
@@ -129,8 +149,7 @@ export function useMockClinicianData(): ClinicianData {
         );
       })(),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [transitionCurve]);
 
   const previewResult = useMemo(
     () =>
@@ -138,8 +157,7 @@ export function useMockClinicianData(): ClinicianData {
         requested_hours: 0,
         request_reason: null,
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [timeOffContext],
   );
 
   const balancePercent = previewResult
@@ -190,6 +208,8 @@ export function useMockClinicianData(): ClinicianData {
     previewResult,
     balancePercent,
     ptoReliefMap,
+    transitionCurve,
+    showCurveCard,
     getShortVisitsForMonth,
     reloadShortVisits,
     saveTimeOffTaken,

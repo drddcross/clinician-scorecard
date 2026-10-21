@@ -84,6 +84,8 @@ export function UpcomingYearSetup({ baseSettings }: Props) {
   const ptoAccrualRate = stored.ptoAccrualRate ?? DEFAULT_PTO_ACCRUAL_RATE;
   const borrowingFloor = stored.borrowingFloor ?? DEFAULT_BORROWING_FLOOR;
   const borrowingCap = stored.borrowingCap ?? DEFAULT_BORROWING_CAP;
+  const transitionCurveHours = stored.transitionCurveHours ?? 0;
+  const showCurveCard = stored.showCurveCard === true;
 
   const yearOptions = [
     currentYear,
@@ -274,6 +276,65 @@ export function UpcomingYearSetup({ baseSettings }: Props) {
             >
               {timeOffEnabled !== false ? "Enabled" : "Disabled"}
             </Button>
+          </div>
+        </div>
+
+        {/* Transition-Year Curve */}
+        <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <span className="text-sm font-semibold">
+              Transition-Year Curve
+            </span>
+            {transitionCurveHours > 0 && (
+              <Badge
+                variant="outline"
+                className="bg-primary/10 text-primary border-primary/30 text-xs"
+              >
+                {transitionCurveHours} hrs applied
+              </Badge>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Relieves negative PTO balances for all full-time clinicians during
+            the transition to this fiscal year. Each clinician's natural
+            negative balance is reduced by the curve amount, but no one is
+            pushed above 0 — a negative balance can only be clipped to zero,
+            never turned into a surplus. Part-time clinicians are unaffected.
+          </p>
+          <div className="flex flex-col md:flex-row items-end gap-4">
+            <div className="space-y-2 flex-1">
+              <Label>Curve Hours (relief for negative balances)</Label>
+              <Input
+                type="number"
+                value={transitionCurveHours}
+                onChange={(e) =>
+                  update({
+                    transitionCurveHours:
+                      parseFloat(e.target.value) || 0,
+                  })
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                Enter 0 to disable the curve for {selectedYear}.
+              </p>
+            </div>
+            <div className="flex items-center justify-between gap-4 md:w-64">
+              <div>
+                <Label className="text-sm">Show Curve Card</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Display a Curve card on scorecards.
+                </p>
+              </div>
+              <Button
+                variant={showCurveCard ? "default" : "outline"}
+                size="sm"
+                onClick={() => update({ showCurveCard: !showCurveCard })}
+                className="w-24"
+              >
+                {showCurveCard ? "Shown" : "Hidden"}
+              </Button>
+            </div>
           </div>
         </div>
 
