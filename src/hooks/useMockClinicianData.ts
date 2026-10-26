@@ -16,7 +16,10 @@ import { entryTimeOffHours } from "@/lib/timeOffTypes";
 import { MOCK_PROFILE, MOCK_LOGS, MOCK_SHORT_VISITS } from "@/lib/mockData";
 import type { TimeOffDateEntry } from "@/lib/timeOffTypes";
 import { computeYearEndCarryover } from "@/lib/yearSettings";
-import { loadYearlySettingsAsync, getEffectiveSettings } from "@/lib/yearSettings";
+import {
+  loadYearlySettingsAsync,
+  getEffectiveSettings,
+} from "@/lib/yearSettings";
 import {
   evaluateTimeOffRequest,
   TimeOffContext,

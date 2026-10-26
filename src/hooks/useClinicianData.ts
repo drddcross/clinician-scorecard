@@ -27,7 +27,10 @@ import {
 } from "@/lib/calculations";
 import { entryTimeOffHours } from "@/lib/timeOffTypes";
 import { computeLatestReportEndDate } from "@/lib/reportEndDate";
-import { computeYearEndCarryover, loadYearlySettingsAsync } from "@/lib/yearSettings";
+import {
+  computeYearEndCarryover,
+  loadYearlySettingsAsync,
+} from "@/lib/yearSettings";
 import type { TimeOffDateEntry } from "@/lib/timeOffTypes";
 import {
   evaluateTimeOffRequest,
