@@ -11,6 +11,7 @@ import {
 } from "react-router-dom";
 import { useUser } from "@/lib/userContext";
 import { Sidebar } from "@/components/Sidebar";
+import { PortalSidebar } from "@/components/PortalSidebar";
 
 import Login from "./pages/Login";
 import ClinicianDashboard from "./pages/ClinicianDashboard";
@@ -30,6 +31,8 @@ import DemoTimeOffPage from "./pages/DemoTimeOffPage";
 import DemoPtoBalancePage from "./pages/DemoPtoBalancePage";
 import MaintenancePage from "./pages/MaintenancePage";
 import MaintenanceAdminPage from "./pages/MaintenanceAdminPage";
+import PortalDashboard from "./pages/PortalDashboard";
+import SettingsPage from "./pages/SettingsPage";
 import { useMaintenanceGate } from "@/lib/maintenance";
 import NotFound from "./pages/NotFound";
 
@@ -67,6 +70,7 @@ const ProtectedRoute = ({
   return <>{children}</>;
 };
 
+// Scorecard app layout — uses the scorecard's own Sidebar (app side menu).
 const Layout = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="min-h-screen bg-background flex flex-col lg:flex-row">
@@ -78,20 +82,27 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+// Portal layout — uses the MyCACTS portal sidebar. Shown on portal routes
+// (/ and /settings). When a user clicks into an app, they see that app's
+// own side menu instead (Layout above).
+const PortalLayout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <div className="min-h-screen bg-background flex flex-col lg:flex-row">
+      <PortalSidebar />
+      <main className="flex-1 lg:pl-64 min-w-0 transition-all duration-200">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">{children}</div>
+      </main>
+    </div>
+  );
+};
+
 const AppRoutes = () => {
-  const {
-    role,
-    isAuthorized,
-    isLoading,
-    userEmail,
-    isClinician,
-    loginAsClinicianId,
-  } = useUser();
+  const { role, isAuthorized, isLoading } = useUser();
   const location = useLocation();
 
   // Maintenance gate: blocks non-admins from clinician-facing pages while
   // an admin is working on the site. Admins always bypass so they can turn
-  // it off. Login + admin routes are never blocked.
+  // it off. Login + portal + admin routes are never blocked.
   const isAdmin = role === "Admin";
   const maintenanceBlocked = useMaintenanceGate(isAdmin);
 
@@ -103,12 +114,12 @@ const AppRoutes = () => {
     );
   }
 
-  const defaultPath = role === "Admin" && !isClinician ? "/admin" : "/";
-  const from = (location.state as any)?.from?.pathname || defaultPath;
+  const from = (location.state as any)?.from?.pathname || "/";
 
-  // Clinician-facing routes that should be hidden during maintenance.
+  // Clinician-facing scorecard routes hidden during maintenance. The portal
+  // home (/) and settings are never blocked.
   const isClinicianRoute =
-    location.pathname === "/" ||
+    location.pathname === "/app/scorecard" ||
     location.pathname === "/calendar" ||
     location.pathname === "/weekly-hours" ||
     location.pathname === "/monthly-breakdown" ||
@@ -119,28 +130,45 @@ const AppRoutes = () => {
     return <MaintenancePage />;
   }
 
-  // Dual-role users (Admin + Clinician) can visit "/" to see their own scorecard.
-  // Pure admins get redirected to /admin — UNLESS they're previewing a clinician.
-  const AdminRedirect = () => {
-    if (role === "Admin" && !isClinician && !loginAsClinicianId) {
-      return <Navigate to="/admin" replace />;
-    }
-    return (
-      <ProtectedRoute>
-        <Layout>
-          <ClinicianDashboard />
-        </Layout>
-      </ProtectedRoute>
-    );
-  };
-
   return (
     <Routes>
       <Route
         path="/login"
         element={isAuthorized ? <Navigate to={from} replace /> : <Login />}
       />
-      <Route path="/" element={<AdminRedirect />} />
+      {/* MyCACTS portal home — shared dashboard for everyone */}
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <PortalLayout>
+              <PortalDashboard />
+            </PortalLayout>
+          </ProtectedRoute>
+        }
+      />
+      {/* Super Admin settings — user management */}
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute allowedRoles={["Admin"]}>
+            <PortalLayout>
+              <SettingsPage />
+            </PortalLayout>
+          </ProtectedRoute>
+        }
+      />
+      {/* Scorecard app entry — clinician's own scorecard (app side menu) */}
+      <Route
+        path="/app/scorecard"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <ClinicianDashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/clinician/:id"
         element={

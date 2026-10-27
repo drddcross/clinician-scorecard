@@ -71,11 +71,13 @@ export const Sidebar = ({
     { label: "Calendar", href: "/calendar", icon: CalendarDays },
   ];
 
-  // If admin is also a clinician, add "My Scorecard" link at the top
+  // If admin is also a clinician, add "My Scorecard" link at the top.
+  // Points to the scorecard app entry so dual-role admins reach their own
+  // scorecard through the app's own side menu.
   if (isClinician && isAdmin) {
     adminNavItems.unshift({
       label: "My Scorecard",
-      href: "/",
+      href: "/app/scorecard",
       icon: UserCheck,
     });
   }
@@ -83,7 +85,7 @@ export const Sidebar = ({
   const clinicianNavItems = [
     {
       label: "My Scorecard",
-      href: demoMode ? "/mock" : "/",
+      href: demoMode ? "/mock" : "/app/scorecard",
       icon: LayoutDashboard,
     },
     {
@@ -127,8 +129,8 @@ export const Sidebar = ({
         location.pathname === (path || "/") && location.hash === `#${hash}`
       );
     }
-    if (href === "/") {
-      return location.pathname === "/" && !location.search;
+    if (href === "/app/scorecard") {
+      return location.pathname === "/app/scorecard" && !location.search;
     }
     if (href === "/admin") {
       return location.pathname === "/admin" && !location.search;

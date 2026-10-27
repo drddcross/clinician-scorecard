@@ -10,6 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { UserProvider } from "@/lib/userContext";
+import { MyCactsProvider } from "@/hooks/useMyCacts";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const queryClient = new QueryClient();
@@ -20,11 +21,13 @@ const renderApp = () => {
       <MsalProvider instance={msalInstance}>
         <ErrorBoundary>
           <UserProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <App />
-            </TooltipProvider>
+            <MyCactsProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <App />
+              </TooltipProvider>
+            </MyCactsProvider>
           </UserProvider>
         </ErrorBoundary>
       </MsalProvider>
