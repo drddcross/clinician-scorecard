@@ -43,7 +43,7 @@ import {
   TimeOffContext,
 } from "@/lib/timeOffCalculator";
 import { entryTimeOffHours, TimeOffDateEntry } from "@/lib/timeOffTypes";
-import { getPtoWeeksRemaining } from "@/lib/ptoWeeks";
+import { getPtoWeeksRemaining, getPaceWeeksThroughDec31 } from "@/lib/ptoWeeks";
 import { BalanceBanner } from "@/components/BalanceBanner";
 import { TimeOffAdminSection } from "@/components/TimeOffAdminSection";
 import { PrintableScorecard } from "@/components/PrintableScorecard";
@@ -563,7 +563,7 @@ export default function ClinicianDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {getPtoWeeksRemaining(
+                {getPaceWeeksThroughDec31(
                   currentDate,
                   profile,
                   reportEndDate,
@@ -572,7 +572,7 @@ export default function ClinicianDashboard() {
               <p className="text-xs text-muted-foreground">
                 {reportEndDate
                   ? `As of ${format(reportEndDate, "MMM d")}`
-                  : "Until Nov 30"}
+                  : "Until Dec 31"}
               </p>
             </CardContent>
           </Card>
